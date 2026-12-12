@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { PointerEvent } from "react";
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { PortraitCardBack } from "./portrait-card-back";
 
 const heroSizes = "(max-width: 360px) 240px, (max-width: 900px) 280px, 330px";
 
@@ -88,24 +89,27 @@ export function PortraitMotion({ src, alt, variant = "hero", onHeroImageReady }:
           {rings}
           <Image src={src} alt={alt} fill draggable={false} sizes="(max-width: 650px) 280px, (max-width: 900px) 270px, (max-width: 1200px) 300px, 330px" />
           {lightLayer}
-        </div> : <motion.div className="reference-portrait-backdrop" style={{ boxShadow: reducedMotion ? "none" : shadow }}>
-          {rings}
-          <div className="reference-profile-photo">
-            {/* eslint-disable-next-line @next/next/no-img-element -- Supply pre-sized local and CMS variants directly. */}
-            <img
-              ref={image => { if (image?.complete && image.naturalWidth > 0) onHeroImageReady?.(); }}
-              onLoad={onHeroImageReady}
-              src={src}
-              srcSet={heroSources(src)}
-              sizes={heroSizes}
-              alt={alt}
-              fetchPriority="high"
-              decoding="async"
-              draggable={false}
-            />
-          </div>
-          {lightLayer}
-        </motion.div>}
+        </div> : <>
+          <motion.div className="reference-portrait-backdrop" style={{ boxShadow: reducedMotion ? "none" : shadow }}>
+            {rings}
+            <div className="reference-profile-photo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Supply pre-sized local and CMS variants directly. */}
+              <img
+                ref={image => { if (image?.complete && image.naturalWidth > 0) onHeroImageReady?.(); }}
+                onLoad={onHeroImageReady}
+                src={src}
+                srcSet={heroSources(src)}
+                sizes={heroSizes}
+                alt={alt}
+                fetchPriority="high"
+                decoding="async"
+                draggable={false}
+              />
+            </div>
+            {lightLayer}
+          </motion.div>
+          <PortraitCardBack className="reference-portrait-back" />
+        </>}
       </motion.div>
     </div>
   );

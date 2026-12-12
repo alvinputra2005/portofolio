@@ -1,0 +1,52 @@
+.surface {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #0084c5;
+  background-image:
+    radial-gradient(circle at 20% 36%, #c4e9ff 1px, transparent 1.5px),
+    radial-gradient(circle at 78% 62%, #c4e9ff 1px, transparent 1.5px),
+    radial-gradient(circle at 64% 20%, #d7e9ff 1px, transparent 1.5px),
+    radial-gradient(circle at 33% 79%, #d7e9ff 1px, transparent 1.5px),
+    linear-gradient(#4fc1ff, #0084c5 57%, #003958);
+  pointer-events: none;
+}
+
+.curves {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.curves::before,
+.curves::after {
+  content: "";
+  position: absolute;
+  width: 180%;
+  height: 75%;
+  border: 1px solid rgb(210 239 255 / 25%);
+  border-radius: 50%;
+  transform: rotate(-35deg);
+}
+
+.curves::before { left: -78%; top: -49%; }
+.curves::after { right: -78%; bottom: -49%; }
+
+.emblem {
+  position: relative;
+  width: 55%;
+  height: auto;
+  max-width: 192px;
+}
+
+.sparkle {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  color: #c4e9ff;
+}
+
+.first { top: 23%; left: 23%; }
+.second { right: 20%; bottom: 28%; width: 14px; height: 14px; }
+.third { left: 26%; bottom: 19%; width: 9px; height: 9px; color: #e2d5f1; }

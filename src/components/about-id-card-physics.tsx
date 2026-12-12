@@ -305,7 +305,7 @@ function Rig({ active, visible, dragLimit, controller, cardElement, onReady, onU
       markBandPositionsDirty(position, back, next);
     }
 
-    if (active && visible && !ready.current) {
+    if (!ready.current) {
       ready.current = true;
       onReady();
     }

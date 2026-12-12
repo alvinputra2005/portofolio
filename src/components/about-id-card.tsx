@@ -7,6 +7,7 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, 
 import { animate, motion, useInView, useMotionValue, useSpring, useTransform } from "motion/react";
 import styles from "./about-id-card.module.css";
 import { useContent } from "./content-provider";
+import { PortraitCardBack } from "./portrait-card-back";
 import type { PhysicsLanyardController, PhysicsLanyardProps } from "./about-id-card-physics";
 
 const followSpring = { stiffness: 850, damping: 42, mass: .5, restDelta: .01, restSpeed: .1 };
@@ -73,6 +74,7 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, getMotionPreference, () => true);
   const stage = useRef<HTMLElement>(null);
   const entered = useRef(false);
+  const physicsShown = useRef(false);
   const hasDragged = useRef(false);
   const gesture = useRef<{ id: number; startX: number; startY: number; offsetX: number; offsetY: number; physics?: boolean } | null>(null);
   const animations = useRef<ReturnType<typeof animate>[]>([]);
@@ -86,10 +88,11 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
   const markPhysicsReady = useCallback(() => setPhysicsReady(true), []);
   const markPhysicsUnavailable = useCallback(() => setPhysicsUnavailable(true), []);
   const id = useId();
-  const inView = useInView(section, { once: true, margin: "0px 0px -200px 0px" });
-  const nearSection = useInView(section, { margin: "100px 0px -92px 0px" });
+  const inView = useInView(stage, { once: true });
+  const preparePhysics = useInView(section, { once: true, margin: "0px 0px 700px 0px" });
+  const nearSection = useInView(section, { margin: "100px 0px" });
   const allowPhysics = !reducedMotion && !physicsUnavailable;
-  const usingPhysics = allowPhysics && physicsReady;
+  const usingPhysics = allowPhysics && physicsReady && inView;
   const entrance = useMotionValue(0);
   const targetX = useMotionValue(0);
   const targetY = useMotionValue(0);
@@ -116,6 +119,7 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
   const ropeMiddleX = useSpring(cardX, ropeSpring);
   const ropeMiddleY = useSpring(cardY, ropeSpring);
   const opacity = useTransform(entrance, [0, .045], [0, 1]);
+  const faceOpacity = usingPhysics ? 1 : opacity;
   const pointerEvents = useTransform(() => entrance.get() < 1 ? "none" : "auto");
   const rope = useTransform(() => {
     const center = stageWidth.get() / 2;
@@ -136,7 +140,7 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
   });
 
   useEffect(() => {
-    if (!nearSection || !allowPhysics || PhysicsScene) return;
+    if (!preparePhysics || !allowPhysics || PhysicsScene) return;
     let current = true;
     const canRender3D = Boolean(document.createElement("canvas").getContext("webgl2"));
     const scene = canRender3D ? import("./about-id-card-physics") : Promise.resolve(null);
@@ -149,11 +153,12 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
       error => { if (current) { console.warn("Lanyard physics could not load.", error); markPhysicsUnavailable(); } },
     );
     return () => { current = false; };
-  }, [nearSection, allowPhysics, PhysicsScene, markPhysicsUnavailable]);
+  }, [preparePhysics, allowPhysics, PhysicsScene, markPhysicsUnavailable]);
 
   useEffect(() => {
     if (!inView || !nearSection || !allowPhysics || physicsReady) return;
-    const timeout = window.setTimeout(markPhysicsUnavailable, 6000);
+    // Start the lightweight drop promptly if the 3D scene is still loading.
+    const timeout = window.setTimeout(markPhysicsUnavailable, 150);
     return () => window.clearTimeout(timeout);
   }, [inView, nearSection, allowPhysics, physicsReady, markPhysicsUnavailable]);
 
@@ -179,9 +184,13 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
   useEffect(() => () => animations.current.forEach(animation => animation.stop()), []);
 
   useEffect(() => {
+    if (usingPhysics) physicsShown.current = true;
+  }, [usingPhysics]);
+
+  useEffect(() => {
     if (!inView || allowPhysics || entered.current) return;
     entered.current = true;
-    if (reducedMotion || physicsReady) {
+    if (reducedMotion || physicsShown.current) {
       entrance.jump(1);
       return;
     }
@@ -356,8 +365,8 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
           aria-describedby={`${id}-keyboard`}
           data-dragging={dragging}
           style={usingPhysics
-            ? { transformOrigin: "50% -32px", opacity: 1, pointerEvents: "auto" }
-            : { x: cardX, y: cardY, rotateX: cardPitch, rotate: reducedMotion ? 0 : cardRoll, opacity, pointerEvents, transformOrigin: "50% -32px" }}
+            ? { transformOrigin: "50% -32px", pointerEvents: "auto" }
+            : { x: cardX, y: cardY, rotateX: cardPitch, rotate: reducedMotion ? 0 : cardRoll, pointerEvents, transformOrigin: "50% -32px" }}
           onFocus={event => {
             if (allowPhysics || !event.currentTarget.matches(":focus-visible") || entrance.get() >= 1) return;
             entered.current = true;
@@ -371,8 +380,8 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
           onClick={event => { if (event.detail === 0 || !hasDragged.current) play("x", Math.min(25, dragLimit)); }}
           onKeyDown={handleKeyDown}
         >
-          <span className={styles.clip} aria-hidden="true"><span /></span>
-          <span className={styles.face}>
+          <motion.span className={styles.clip} style={{ opacity: faceOpacity }} aria-hidden="true"><span /></motion.span>
+          <motion.span className={styles.face} style={{ opacity: faceOpacity }}>
             {profile.cardArtwork && <Image className={styles.artwork} src={profile.cardArtwork} alt="" fill sizes="286px" draggable={false} />}
             <span className={styles.topline}><span className={styles.wordmark}>{profile.name.toLowerCase()}<span>.</span></span><span>{copy.idCardTag}</span></span>
             <span className={styles.portrait}><Image src={src} alt={alt} fill sizes="(max-width: 650px) 75vw, 320px" draggable={false} /></span>
@@ -382,7 +391,8 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
               <span className={styles.university}>{profile.universityLogo && <Image src={profile.universityLogo} width={24} height={24} alt="" draggable={false} />}<span>{profile.university}</span></span>
             </span>
             <span className={styles.sheen} aria-hidden="true" />
-          </span>
+          </motion.span>
+          <PortraitCardBack className={styles.back} opacity={faceOpacity} />
         </motion.button>
       </div>
       <span className="sr-only" id={`${id}-keyboard`}>{copy.idCardKeyboard}</span>
