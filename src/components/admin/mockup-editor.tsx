@@ -2,19 +2,36 @@
 import dynamic from "next/dynamic";
 import {useCallback,useEffect,useRef,useState} from "react";
 import type Konva from "konva";
-import {makeDesign,designSchema,applySuggestion,normalizeDesign,type MockupDesign} from "@/lib/mockup/model";
+import {makeDesign,designSchema,normalizeDesign,type MockupDesign} from "@/lib/mockup/model";
 import {mockupExportPixelRatio} from "@/lib/mockup/quality";
-import {mediaIds,type ContentEntry} from "@/lib/cms/model";
+import {imageUploadLimit} from "@/lib/cms/media-limits";
+import {localized,mediaIds,type ContentEntry} from "@/lib/cms/model";
 import {api,assetUrl} from "./api";
 import {MockupSettings} from "./mockup-settings";
 import {imageAccent,useMockupAsset} from "./mockup-assets";
-const Canvas=dynamic(()=>import("./mockup-canvas"),{ssr:false,loading:()=> <div className="admin-empty">Menyiapkan kanvas…</div>});
+const Canvas=dynamic(()=>import("./mockup-canvas"),{ssr:false,loading:()=> <div className="admin-empty">Preparing canvas…</div>});
 type Saved={id:string;project_id:string;design:MockupDesign;updated_at:string};
-export function MockupEditor({project,aiAvailable,embedded=false,onAttach,onBusyChange,onDirtyChange}:{project:ContentEntry;aiAvailable:boolean;embedded?:boolean;onAttach?:(ref:string,slot:number)=>Promise<void>;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void}){
- const initialScreens=(project.draft.id.photos as (string|null)[]||[]).filter(Boolean).slice(0,2) as string[];
- const[design,setDesign]=useState(()=>{const value=makeDesign("phone",String(project.draft.id.title||""),String(project.draft.id.description||""),String(project.draft.id.logo||""),initialScreens.length?initialScreens:[""],"#0074B5");value.showcase.subtitle=(project.draft.id.category?`${String(project.draft.id.category)} Application`:value.showcase.subtitle).slice(0,100);value.showcase.prototypeUrl=String(project.draft.id.url||"");return value;});
+
+async function coverFile(canvas: HTMLCanvasElement) {
+ const encode = (type: string, quality?: number) =>
+  new Promise<Blob | null>(resolve => canvas.toBlob(resolve, type, quality));
+ const png = await encode("image/png");
+ if (png && png.size <= imageUploadLimit) {
+  return new File([png], "cover-mockup.png", {type: png.type});
+ }
+ for (const quality of [.94, .85, .72]) {
+  const webp = await encode("image/webp", quality);
+  if (!webp || webp.type !== "image/webp") break;
+  if (webp.size <= imageUploadLimit) {
+   return new File([webp], "cover-mockup.webp", {type: webp.type});
+  }
+ }
+ throw new Error("The cover exceeds 10 MB. Try using smaller mockup images.");
+}
+export function MockupEditor({project,embedded=false,onAttach,onBusyChange,onDirtyChange}:{project:ContentEntry;embedded?:boolean;onAttach?:(ref:string,slot:number)=>Promise<void>;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void}){
+ const[design,setDesign]=useState(()=>{const data=localized(project.draft,"en");const value=makeDesign("phone",String(data.title||""),String(data.description||""),String(data.logo||""),[],"#0074B5");value.showcase.subtitle=(data.category?`${String(data.category)} Application`:value.showcase.subtitle).slice(0,100);value.showcase.prototypeUrl=String(data.url||"");return value;});
  const[loadingSaved,setLoadingSaved]=useState(true);
- const[selected,setSelected]=useState<string|null>(null),[saved,setSaved]=useState<Saved|null>(null),[prompt,setPrompt]=useState(""),[suggestion,setSuggestion]=useState<MockupDesign|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const[selected,setSelected]=useState<string|null>(null),[saved,setSaved]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const stage=useRef<Konva.Stage|null>(null),current=useRef(design);current.current=design;
  const initialDesign=useRef(design);
  const logo=design.nodes.find(node=>node.type==="logo")?.asset||"";
@@ -26,28 +43,57 @@ export function MockupEditor({project,aiAvailable,embedded=false,onAttach,onBusy
  useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  useEffect(()=>{onDirtyChange?.(dirty);},[dirty,onDirtyChange]);
  useEffect(()=>()=>{onBusyChange?.(false);onDirtyChange?.(false);},[onBusyChange,onDirtyChange]);
- function openSaved(value:Saved){const parsed=normalizeDesign(value.design);setSaved({...value,design:parsed});setDesign(parsed);setSuggestion(null);setSelected(null);}
+ function openSaved(value:Saved){
+  const parsed=normalizeDesign(value.design);
+  const editable={...parsed,nodes:parsed.nodes.map(node=>node.type==="screenshot"?{...node,locked:false}:node)};
+  setSaved({...value,design:editable});setDesign(editable);setSelected(null);
+ }
  useEffect(()=>{let active=true;api<{designs:Saved[]}>(`/mockups?project=${encodeURIComponent(project.id)}`).then(r=>{if(active){if(r.designs[0])openSaved(r.designs[0]);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoadingSaved(false);});return()=>{active=false;};},[project.id]);
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
  async function save(){setError("");const value=designSchema.parse(design);const r=await api<{design:Saved}>("/mockups",{method:"POST",body:JSON.stringify({...(saved?{id:saved.id,expected:saved.updated_at}:{}),projectId:project.id,design:value})});setSaved(r.design);return r.design;}
  async function perform(fn:()=>Promise<unknown>){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
- async function ai(){const snapshot=design;const r=await api<{design:MockupDesign}>("/mockups/suggest",{method:"POST",body:JSON.stringify({prompt,design:snapshot})});if(JSON.stringify(current.current)!==JSON.stringify(snapshot))throw new Error("Desain berubah saat AI bekerja. Minta usulan baru agar revisi manualmu tetap aman.");setSuggestion(applySuggestion(snapshot,r.design));setNotice("Usulan siap. Lihat preview sebelum menerapkannya.");}
- async function exportPng(){if(!stage.current)throw new Error("Kanvas belum siap.");if(suggestion)throw new Error("Terapkan atau batalkan usulan AI sebelum ekspor.");const shots=design.nodes.filter(n=>n.type==="screenshot");if(shots.length!==2||shots.some(n=>!n.asset))throw new Error("Pilih gambar untuk kedua mockup dari pustaka.");await document.fonts.ready;
-  const ids=mediaIds(design);await Promise.all(ids.map(id=>new Promise<void>((resolve,reject)=>{const image=new Image();image.crossOrigin="anonymous";image.onload=()=>resolve();image.onerror=()=>reject(new Error("Ada gambar yang belum termuat. Coba kembali setelah preview lengkap."));image.src=assetUrl(`media:${id}`);})));
+ async function exportCover(){if(!stage.current)throw new Error("The canvas is still loading.");const shots=design.nodes.filter(n=>n.type==="screenshot");if(shots.length!==2||shots.some(n=>!n.asset))throw new Error("Upload an image for each mockup.");await document.fonts.ready;
+  const ids=mediaIds(design);await Promise.all(ids.map(id=>new Promise<void>((resolve,reject)=>{const image=new Image();image.crossOrigin="anonymous";image.onload=()=>resolve();image.onerror=()=>reject(new Error("An image is still loading. Try again when the preview is complete."));image.src=assetUrl(`media:${id}`);})));
   const canvas=stage.current;
-  for(let attempt=0;attempt<50;attempt++){const ready=design.nodes.filter(n=>n.asset).every(n=>Boolean(((canvas.findOne(`#${n.id}`) as Konva.Group|undefined)?.findOne("Image") as Konva.Image|undefined)?.image()));const rendered=canvas.find((node:Konva.Node)=>node.getAttr("deviceRenderReady")===false||node.getAttr("qrReady")===false||node.getAttr("cityPhotoReady")===false).length===0;if(ready&&rendered)break;if(attempt===49)throw new Error("Preview gambar belum selesai dimuat.");await new Promise(resolve=>setTimeout(resolve,100));}
+  for(let attempt=0;attempt<50;attempt++){const ready=design.nodes.filter(n=>n.asset).every(n=>Boolean(((canvas.findOne(`#${n.id}`) as Konva.Group|undefined)?.findOne("Image") as Konva.Image|undefined)?.image()));const rendered=canvas.find((node:Konva.Node)=>node.getAttr("deviceRenderReady")===false||node.getAttr("qrReady")===false||node.getAttr("cityPhotoReady")===false).length===0;if(ready&&rendered)break;if(attempt===49)throw new Error("The preview is still loading.");await new Promise(resolve=>setTimeout(resolve,100));}
   const transform=canvas.find("Transformer");const emptyLogos=design.nodes.filter(n=>n.type==="logo"&&!n.asset).map(n=>canvas.findOne(`#${n.id}`)).filter(Boolean) as Konva.Node[];
-  const previous={width:canvas.width(),height:canvas.height(),scaleX:canvas.scaleX(),scaleY:canvas.scaleY()};
-  [...transform,...emptyLogos].forEach(node=>node.hide());
-  let blob:Blob;
-  try{canvas.size({width:design.width,height:design.height});canvas.scale({x:1,y:1});canvas.draw();blob=await canvas.toBlob({width:design.width,height:design.height,pixelRatio:mockupExportPixelRatio,mimeType:"image/png",imageSmoothingEnabled:true});}
-  finally{canvas.size({width:previous.width,height:previous.height});canvas.scale({x:previous.scaleX,y:previous.scaleY});[...transform,...emptyLogos].forEach(node=>node.show());canvas.draw();}
-  return {blob};}
- async function attach(){const slot=0;await save();const{blob}=await exportPng();const file=new File([blob],"cover-mockup.png",{type:"image/png"});const form=new FormData();form.set("file",file);const uploaded=await api<{ref:string}>("/media",{method:"POST",body:form});if(onAttach){await onAttach(uploaded.ref,slot);setNotice("Mockup disimpan ke galeri draft. Kembali ke data proyek untuk mempublikasikan proyek.");return;}const{entries}=await api<{entries:ContentEntry[]}>("/entries?kind=project");const fresh=entries.find(e=>e.id===project.id);if(!fresh)throw new Error("Proyek tidak ditemukan.");const photos=Array.from({length:4},(_,i)=>(fresh.draft.id.photos as (string|null)[])[i]||null);photos[slot]=uploaded.ref;await api(`/entries/${project.id}`,{method:"PATCH",body:JSON.stringify({draft:{...fresh.draft,id:{...fresh.draft.id,photos}},expected:fresh.updated_at})});setNotice("Mockup disimpan ke galeri draft. Publikasikan proyek saat sudah siap.");}
- return <><header className={embedded?"admin-mockup-heading":"admin-page-heading"}>{embedded?<h2>Editor mockup</h2>:<h1>Editor mockup</h1>}</header>
+  const layer=canvas.getLayers()[0];
+  if(!layer)throw new Error("The canvas is still loading.");
+  const previousScale=canvas.scale();
+  const ratio=mockupExportPixelRatio,tileSize=600;
+  const output=document.createElement("canvas");
+  output.width=design.width*ratio;
+  output.height=design.height*ratio;
+  const context=output.getContext("2d",{willReadFrequently:true});
+  if(!context)throw new Error("The export canvas is unavailable.");
+  try {
+   [...transform,...emptyLogos].forEach(node=>node.hide());
+   canvas.scale({x:1,y:1});
+   try {
+    // Keep intermediate canvases below common GPU texture limits.
+    for(let y=0;y<design.height;y+=tileSize)for(let x=0;x<design.width;x+=tileSize){
+     const tile=layer.toCanvas({x,y,width:Math.min(tileSize,design.width-x),height:Math.min(tileSize,design.height-y),pixelRatio:ratio});
+     context.drawImage(tile,x*ratio,y*ratio);
+     tile.width=0;
+     tile.height=0;
+    }
+   } finally {
+    canvas.scale(previousScale);
+    [...transform,...emptyLogos].forEach(node=>node.show());
+    canvas.batchDraw();
+   }
+   const alpha=context.getImageData(output.width/2,output.height/2,1,1).data[3];
+   if(!alpha)throw new Error("The export was empty. Try again when the preview is complete.");
+   return await coverFile(output);
+  } finally {
+   output.width=0;
+   output.height=0;
+  }
+ }
+ async function attach(){const slot=0;await save();const file=await exportCover();const form=new FormData();form.set("file",file);const uploaded=await api<{ref:string}>("/media",{method:"POST",body:form});if(onAttach){await onAttach(uploaded.ref,slot);setNotice("Mockup saved to the draft gallery. Return to project details to publish it.");return;}const{entries}=await api<{entries:ContentEntry[]}>("/entries?kind=project");const fresh=entries.find(e=>e.id===project.id);if(!fresh)throw new Error("Project not found.");const photos=Array.from({length:4},(_,i)=>(fresh.draft.id.photos as (string|null)[])[i]||null);photos[slot]=uploaded.ref;await api(`/entries/${project.id}`,{method:"PATCH",body:JSON.stringify({draft:{...fresh.draft,id:{...fresh.draft.id,photos}},expected:fresh.updated_at})});setNotice("Mockup saved to the draft gallery. Publish the project when it is ready.");}
+ return <>{!embedded&&<h1 className="sr-only">Editor mockup</h1>}
  {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}
- <div className="admin-mockup-workspace"><section className="admin-mockup-stage"><Canvas design={suggestion||design} onChange={d=>{if(!suggestion&&!loadingSaved)setDesign(d);}} selected={suggestion?null:selected} onSelect={suggestion?()=>{}:setSelected} onReady={ready}/>{suggestion&&<div className="admin-ai-review"><strong>Preview usulan AI</strong><button className="admin-button" onClick={()=>{setDesign(applySuggestion(design,suggestion));setSuggestion(null);}}>Terapkan</button><button className="admin-button secondary" onClick={()=>setSuggestion(null)}>Batal</button></div>}<p className="admin-help">Klik elemen pada kanvas untuk menggeser atau mengubah ukurannya. Unggah foto atau pilih dari galeri melalui Mockup 1 dan Mockup 2. Atur perangkat melalui Jenis tampilan.</p>
- <div className="admin-ai-panel"><h2>Bantu susun dengan Gemini</h2><p>Contoh: “Buat perangkat lebih dominan, judul di kiri, dan dekorasi sederhana.”</p><textarea aria-label="Arahan Gemini" maxLength={3000} rows={3} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Apa yang ingin kamu ubah?"/><button className="admin-button" disabled={busy||loadingSaved||!aiAvailable||!prompt.trim()||Boolean(suggestion)} onClick={()=>perform(ai)}>{busy?"Memproses…":"Minta usulan"}</button>{!aiAvailable&&<small>Isi GEMINI_API_KEY dan restart server untuk mengaktifkan. Editor manual tetap berfungsi.</small>}</div></section>
- <MockupSettings design={design} onChange={setDesign} busy={busy||loadingSaved||Boolean(suggestion)}/></div>
- <div className="admin-form-actions admin-mockup-actions"><button type="button" className="admin-button publish" disabled={busy||loadingSaved||Boolean(suggestion)} onClick={()=>void perform(attach)}>{busy?"Memproses...":"Pasang ke proyek"}</button></div></>;
+ <div className="admin-mockup-workspace"><section className="admin-mockup-stage"><Canvas design={design} onChange={d=>{if(!loadingSaved)setDesign(d);}} selected={selected} onSelect={setSelected} onReady={ready}/></section>
+ <MockupSettings design={design} onChange={setDesign} busy={busy||loadingSaved}/></div>
+ <div className="admin-form-actions admin-mockup-actions"><button type="button" className="admin-button publish" disabled={busy||loadingSaved} onClick={()=>void perform(attach)}>{busy?"Processing?":"Attach to project"}</button></div></>;
 }

@@ -25,30 +25,36 @@ export type Profile = {
   cvUrl: string | null;
 };
 
+export const portfolioCvUrl = "/documents/CV_Putu_Alvin_Mahendra_Putra_UI_UX.pdf";
+export const portfolioContact = {
+  email: "putualvinmahendra@gmai.com",
+  whatsapp: "https://wa.me/6285337236836",
+};
+
 export const profile: Profile = {
   name: "Alvin",
   initials: "A",
-  role: "Software Engineer & Full Stack Developer",
+  role: "UI/UX & Product Designer | Front-end Developer",
   portrait: "/images/alvin-profile.webp",
   heroPortrait: "/images/alvin-hero-framed.webp",
   aboutPortrait: "/images/alvin-about-seated-v2.webp",
   // Angka dari pengguna; pengalaman dalam tahun. Null menampilkan tanda —.
   statistics: { projects: "10+", competitions: "5+", experience: 1.5 },
-  email: "bosalvin360@gmail.com",
+  email: portfolioContact.email,
   available: true,
   location: "Indonesia",
-  bio: "Ayo wujudkan idemu menjadi produk web berbasis AI yang membantu bisnis bekerja lebih cerdas.",
+  bio: "UI/UX & Product Designer (Figma & FigJam) | Front-End Developer (React.js & Next.js) | Harisenin UX Research Bootcamp Graduate | Involved in 5 UI/UX Design & 9 App Development Projects",
   about: [
-    "Aku mahasiswa Teknik Informatika Universitas Negeri Malang dengan fokus Software Engineering. Pengalaman teknisku mencakup elisitasi kebutuhan, pengembangan antarmuka dan logika backend, serta integrasi basis data untuk sistem layanan desa, pariwisata, dan operasional usaha. Sebagai asisten praktikum, aku juga mendampingi implementasi rancangan basis data menjadi aplikasi.",
+    "Sejak lulus bootcamp UX Researcher Harisenin, aku menerapkan temuan riset pengguna untuk mengambil keputusan desain yang bisa diuji lewat prototipe. Kini aku menempuh semester 5 Teknik Informatika di Universitas Negeri Malang dengan IPK 3,85/4,00. Lewat 4 proyek desain UI/UX dan 6 proyek pengembangan aplikasi web, aku menerjemahkan kebutuhan pengguna menjadi alur dan prototipe interaktif dengan Figma, FigJam, dan Framer, lalu membangun antarmuka responsif dengan HTML, CSS, JavaScript, TypeScript, React.js, dan Next.js. Aku juga sedang memperkuat dasar pengembangan back-end dengan mempelajari pengelolaan data di MySQL dan basis data NoSQL.",
   ],
   socialLinks: [
-    { label: "WhatsApp", href: "https://wa.me/6285337236836", icon: "whatsapp" },
+    { label: "WhatsApp", href: portfolioContact.whatsapp, icon: "whatsapp" },
     { label: "Instagram", href: "https://www.instagram.com/alvinmahendrra/", icon: "instagram" },
-    { label: "Email", href: "mailto:bosalvin360@gmail.com", icon: "email" },
+    { label: "Email", href: `mailto:${portfolioContact.email}`, icon: "email" },
     { label: "GitHub", href: "https://github.com/alvinputra2005", icon: "github" },
     { label: "LinkedIn", href: "https://www.linkedin.com/in/putu-alvin-mahendra-putra/", icon: "linkedin" },
   ],
-  cvUrl: null, // Isi path PDF CV, misalnya /documents/cv-alvin.pdf.
+  cvUrl: portfolioCvUrl,
 };
 
 export const projectCategories = [
@@ -186,7 +192,7 @@ export const experiences: Experience[] = [
     description:
       "Mendampingi praktikum Sistem Informasi dan membantu mahasiswa mengimplementasikan rancangan basis data menjadi sistem informasi untuk menyelesaikan permasalahan nyata.",
     type: "Asisten Praktikum Sistem Informasi",
-    logo: "/images/logo-um.webp",
+    logo: "/images/logo-um-144.webp",
     photos: [
       "/images/experience/sistem-informasi/asprak-si-4.jpeg",
     ],
@@ -200,7 +206,7 @@ export const experiences: Experience[] = [
     description:
       "Mendampingi praktikum Basis Data dan membantu mahasiswa memahami materi serta menyelesaikan latihan basis data.",
     type: "Asisten Praktikum Basis Data",
-    logo: "/images/logo-um.webp",
+    logo: "/images/logo-um-144.webp",
     photos: ["/images/experience/asprak-basdat.jpeg"],
     isPlaceholder: false,
   },
@@ -212,7 +218,7 @@ export const experiences: Experience[] = [
     description:
       "Mendampingi praktikum Algoritma Pemrograman dan membantu mahasiswa memahami alur logika serta menerapkannya dalam latihan pemrograman.",
     type: "Asisten Praktikum Algoritma Pemrograman",
-    logo: "/images/logo-um.webp",
+    logo: "/images/logo-um-144.webp",
     photos: ["/images/experience/asprak-alpro.jpeg"],
     isPlaceholder: false,
   },
@@ -409,8 +415,8 @@ export const navigation = [
 ];
 
 export const siteSettings = {
-  title: "Alvin — Software Engineer & Full Stack Developer",
+  title: "Alvin — UI/UX & Product Designer | Front-End Developer",
   description:
-    "Portofolio Putu Alvin Mahendra Putra, mahasiswa Teknik Informatika Universitas Negeri Malang dengan fokus pengembangan web serta minat pada intelligent systems dan solusi B2B.",
+    "Portfolio of Putu Alvin Mahendra Putra, a UI/UX and product designer and front-end developer working with Figma, React, and Next.js.",
   year: 2026,
 };

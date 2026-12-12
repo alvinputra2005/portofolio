@@ -1,44 +1,84 @@
 import "server-only";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { ApiError } from "@/lib/supabase/server";
-import { mapStrings, mediaIds } from "./model";
-export type Media = { id:string;name:string;mime:string;size:number;private_path:string;public_path:string|null };
-export async function adminMediaUrls(client:SupabaseClient,rows:Media[]) {
-  const urls:Record<string,string>={};
-  for(const row of rows)if(row.public_path)urls[`media:${row.id}`]=client.storage.from("portfolio-public").getPublicUrl(row.public_path).data.publicUrl;
-  const privateRows=rows.filter(row=>!row.public_path);
-  if(privateRows.length){
-    const {data,error}=await client.storage.from("portfolio-media").createSignedUrls(privateRows.map(row=>row.private_path),300);
-    if(error)throw new ApiError("Preview media belum dapat dimuat.",503);
-    for(const item of data||[]){const row=privateRows.find(r=>r.private_path===item.path);if(row&&item.signedUrl)urls[`media:${row.id}`]=item.signedUrl;}
-  }
-  return urls;
+import type {PoolClient} from "pg";
+import {ApiError, database} from "@/lib/neon/server";
+import {mapStrings} from "./model";
+
+export type Media = {
+  id: string; name: string; mime: string; size: string;
+  private_path: string; public_path: string | null; created_at: string;
+};
+export const adminMediaUrl = (id: string) => `/api/alvin-ganteng/media/${id}/`;
+const publicMediaUrl = (id: string) => `/api/portfolio-media/${id}/`;
+const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export async function getMedia(ids: string[], client?: PoolClient): Promise<Media[]> {
+  const uuidIds = ids.filter(id => uuidPattern.test(id));
+  if (!uuidIds.length) return [];
+  return (await (client ?? database()).query<Media>(
+    "select * from public.portfolio_media where id = any($1::uuid[])", [uuidIds])).rows;
 }
-export async function getMedia(client: SupabaseClient, ids: string[]) {
-  if (!ids.length) return [] as Media[];
-  const {data,error}=await client.from("portfolio_media").select("*").in("id",ids);
-  if(error) throw new ApiError("Media tidak dapat dibaca.",503);
-  return data as Media[];
+
+export function resolveMedia<T>(value: T, ids: Iterable<string>, preview = false, bundledUrls?: Record<string, string>): T {
+  const available = new Set(ids);
+  return mapStrings(value, text => {
+    if (!text.startsWith("media:")) return text;
+    const id = text.slice(6);
+    if (!available.has(id)) return "";
+    return preview ? adminMediaUrl(id) : bundledUrls?.[id] ?? publicMediaUrl(id);
+  });
 }
-export async function resolveMedia<T>(client: SupabaseClient, value: T, preview=false):Promise<T> {
-  const rows=await getMedia(client,mediaIds(value)); const urls=new Map<string,string>();
-  for(const row of rows) {
-    if(preview) urls.set(row.id,`/api/alvin-ganteng/media/${row.id}/`);
-    else if(row.public_path) urls.set(row.id,client.storage.from("portfolio-public").getPublicUrl(row.public_path).data.publicUrl);
-  }
-  return mapStrings(value,s=>s.startsWith("media:")?urls.get(s.slice(6))||"":s);
+
+export async function promoteMedia(client: PoolClient, ids: string[]) {
+  if (!ids.length) return;
+  if (ids.some(id => !uuidPattern.test(id))) throw new ApiError("Some media could not be found. Select the files again.");
+  const {rows: [counts]} = await client.query<{matched: number; pending: number; promoted: number}>(`
+    with selected as (
+      select private_path, public_path from public.portfolio_media where id = any($1::uuid[])
+    ), copied as (
+      insert into public.portfolio_media_objects (bucket, path, body)
+      select 'portfolio-public', f.path, f.body from selected s
+      join public.portfolio_media_objects f on f.bucket = 'portfolio-media' and f.path = s.private_path
+      where s.public_path is null
+      returning path
+    ), promoted as (
+      update public.portfolio_media m set public_path = c.path
+      from copied c where m.private_path = c.path returning m.id
+    )
+    select (select count(*)::int from selected) as matched,
+           (select count(*)::int from selected where public_path is null) as pending,
+           (select count(*)::int from promoted) as promoted
+  `, [ids]);
+  if (counts.matched !== ids.length) throw new ApiError("Some media could not be found. Select the files again.");
+  if (counts.pending !== counts.promoted) throw new ApiError("The file could not be published.", 503);
 }
-export async function promoteMedia(client: SupabaseClient, value:unknown) {
-  const ids=mediaIds(value), rows=await getMedia(client,ids);
-  if(rows.length!==ids.length) throw new ApiError("Ada media yang tidak ditemukan. Pilih ulang berkasnya.");
-  for(const row of rows) {
-    if(row.public_path) continue;
-    const {data:blob,error}=await client.storage.from("portfolio-media").download(row.private_path);
-    if(error||!blob) throw new ApiError("Berkas belum dapat dipublikasikan.",503);
-    const path=row.private_path;
-    const {error:uploadError}=await client.storage.from("portfolio-public").upload(path,blob,{contentType:row.mime,upsert:true});
-    if(uploadError) throw new ApiError("Unggah media publik gagal.",503);
-    const {error:updateError}=await client.from("portfolio_media").update({public_path:path}).eq("id",row.id);
-    if(updateError) throw new ApiError("Pencatatan media publik gagal.",503);
-  }
+
+export async function readMediaFile(id: string, published = false) {
+  const {rows: [file]} = await database().query<{body: Buffer; mime: string}>(`
+    select f.body, m.mime
+    from public.portfolio_media m
+    join public.portfolio_media_objects f
+      on f.bucket = case when $2 then 'portfolio-public' else 'portfolio-media' end
+      and f.path = case when $2 then m.public_path else m.private_path end
+    where m.id = $1
+  `, [id, published]);
+  return file;
+}
+
+const renderableMimeTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/svg+xml", "application/pdf"]);
+
+export function mediaResponse(body: Buffer, mime: string, isPublic = false) {
+  const type = renderableMimeTypes.has(mime) ? mime : "application/octet-stream";
+  const bytes = body.buffer instanceof ArrayBuffer
+    ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
+    : new Uint8Array(body);
+  return new Response(bytes, {headers: {
+    "Content-Type": type,
+    "Content-Length": String(body.length),
+    "Cache-Control": isPublic ? "public, max-age=300, s-maxage=300" : "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...(type === "application/octet-stream" && {"Content-Disposition": "attachment"}),
+    ...(type === "image/svg+xml" && {
+      "Content-Security-Policy": "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+    }),
+  }});
 }

@@ -6,7 +6,8 @@ import type {MockupNode} from "@/lib/mockup/model";
 // Keep the frame, rounded screen and camera island as paths all the way to export.
 // Only the user's original screenshot is a bitmap; it is never flattened into the frame.
 export function PhoneFrame({node,image}:{node:MockupNode;image:HTMLImageElement|null}){
- const width=Math.min(node.width,node.height/2),height=Math.min(node.height,node.width*2),unit=width/370,bezel=10*unit,radius=42*unit;
+ const aspect=Math.max(2,Math.min(2.16,node.height/node.width));
+ const width=Math.min(node.width,node.height/aspect),height=Math.min(node.height,node.width*aspect),unit=width/370,bezel=10*unit,radius=42*unit;
  const screenWidth=width-bezel*2,screenHeight=height-bezel*2,screenRadius=radius-bezel;
  let x=0,y=0,drawWidth=screenWidth,drawHeight=screenHeight,crop;
  if(image){

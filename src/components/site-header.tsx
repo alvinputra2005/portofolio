@@ -1,20 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Globe, Menu, X } from "lucide-react";
+import Link from "next/link";
+import { AnimatePresence, motion, useScroll } from "motion/react";
+import { Menu, X } from "lucide-react";
 import { navigation } from "@/data/portfolio";
 import { useContent } from "./content-provider";
-import { navigationLabels } from "@/data/translations";
-import { useLanguage } from "./language-provider";
+import { messages, navigationLabels } from "@/data/translations";
 
-export function SiteHeader({ activeSection, onNavigate }: { activeSection: string; onNavigate: (section: string) => void }) {
-  const { locale, setLocale, copy } = useLanguage();
+export function SiteHeader({ activeSection, onNavigate, homeLinks = false }: { activeSection: string; onNavigate?: (section: string) => void; homeLinks?: boolean }) {
+  const copy = messages.en;
   const { profile } = useContent();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const { scrollYProgress } = useScroll({ trackContentSize: true });
 
   useEffect(() => {
     const updateScroll = () => setScrolled(window.scrollY > 24);
@@ -45,26 +46,29 @@ export function SiteHeader({ activeSection, onNavigate }: { activeSection: strin
     };
   }, [menuOpen]);
 
-  function navigate(section: string) { onNavigate(section); setMenuOpen(false); }
-  function linkLabel(href: string, fallback: string) { return navigationLabels[locale][href as keyof typeof navigationLabels.id] ?? fallback; }
+  function navigate(section: string) { onNavigate?.(section); setMenuOpen(false); }
+  function linkLabel(href: string, fallback: string) { return navigationLabels.en[href as keyof typeof navigationLabels.en] ?? fallback; }
+  const NavigationLink = homeLinks ? Link : "a";
+  const href = (anchor: string) => homeLinks ? `/${anchor}` : anchor;
+  const name = profile.name || "Alvin";
 
   return (
     <header ref={header} className={`reference-header${scrolled ? " is-scrolled" : ""}`}>
       <div className="reference-navbar">
         <div className="container navbar-inner">
-          <a className="wordmark navbar-wordmark" href="#beranda" aria-label={`${profile.name} — ${copy.home}`} onClick={() => navigate("#beranda")}>{profile.name.toLowerCase()}<span>.</span></a>
+          <NavigationLink className="wordmark navbar-wordmark" href={href("#beranda")} aria-label={`${name} — ${copy.home}`} onClick={() => navigate("#beranda")}>{name.toLowerCase()}<span>.</span></NavigationLink>
           <div className="navbar-actions">
             <nav className="pill-desktop-nav" aria-label={copy.mainNav}>
-              {navigation.map((link) => <a key={link.href} href={link.href} className={activeSection === link.href ? "active" : ""} aria-current={activeSection === link.href ? "location" : undefined} onClick={() => navigate(link.href)}>{linkLabel(link.href, link.label)}</a>)}
+              {navigation.map((link) => <NavigationLink key={link.href} href={href(link.href)} className={activeSection === link.href ? "active" : ""} aria-current={activeSection === link.href ? "location" : undefined} onClick={() => navigate(link.href)}>{linkLabel(link.href, link.label)}</NavigationLink>)}
             </nav>
-            <button className="language-toggle" type="button" aria-label={copy.switchLanguage} title={copy.switchLanguage} onClick={() => setLocale(locale === "id" ? "en" : "id")}><Globe size={18} strokeWidth={1.7} /><span>{locale.toUpperCase()}</span></button>
             <button ref={toggle} id="menu-toggle" className="pill-menu-toggle" aria-label={menuOpen ? copy.closeMenu : copy.openMenu} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={24} /> : <Menu size={24} />}</button>
           </div>
         </div>
+        <motion.span className="navbar-scroll-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />
       </div>
       <AnimatePresence>
         {menuOpen && <motion.nav id="mobile-navigation" data-lenis-prevent className="pill-mobile-nav" aria-label={copy.mobileNav} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-          {navigation.map((link) => <a key={link.href} href={link.href} className={activeSection === link.href ? "active" : ""} aria-current={activeSection === link.href ? "location" : undefined} onClick={() => navigate(link.href)}>{linkLabel(link.href, link.label)}<ArrowUpRight size={18} /></a>)}
+          {navigation.map((link) => <NavigationLink key={link.href} href={href(link.href)} className={activeSection === link.href ? "active" : ""} aria-current={activeSection === link.href ? "location" : undefined} onClick={() => navigate(link.href)}>{linkLabel(link.href, link.label)}</NavigationLink>)}
         </motion.nav>}
       </AnimatePresence>
     </header>

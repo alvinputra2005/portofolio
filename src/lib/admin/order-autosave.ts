@@ -39,7 +39,7 @@ export class OrderAutosave {
     const result=await this.write(task.ids,task.publish);this.confirmed=[...task.ids];
     this.emit({entries:result.entries,published:task.publish,completed:this.state.completed+1});
    }catch(error){
-    const message=error instanceof Error?error.message:"Urutan belum dapat disimpan.";
+    const message=error instanceof Error?error.message:"Order could not be saved.";
     if(task.publish)publicationError=message;
     // A newer full order can still succeed after an older draft request failed.
     if(this.tasks.length)continue;

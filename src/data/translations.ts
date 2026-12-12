@@ -9,7 +9,7 @@ export const messages = {
     downloadCv: "Unduh CV",
     footerInviteTitle: "Mari Bekerja Sama", footerInviteDescription: "Punya ide proyek? Sedang mencari pengembang web freelance?", footerInviteNote: "Aku siap membantu, cukup kirimkan pesan.",
     contactMe: "Hubungi Aku", accessCv: "Akses CV", cvComing: "CV segera tersedia", cvComingDescription: "CV belum ditambahkan. Silakan kembali lagi untuk melihat versi terbaru.",
-    home: "Kembali ke beranda", mainNav: "Navigasi utama", mobileNav: "Navigasi mobile", openMenu: "Buka menu", closeMenu: "Tutup menu", switchLanguage: "Ganti bahasa ke Inggris", skip: "Langsung ke konten", closeDialog: "Tutup dialog",
+    home: "Kembali ke beranda", mainNav: "Navigasi utama", mobileNav: "Navigasi mobile", openMenu: "Buka menu", closeMenu: "Tutup menu", skip: "Langsung ke konten", closeDialog: "Tutup dialog",
     hello: "Halo, aku", viewProfile: "Lihat Profilku", hire: "Hubungi Aku", portraitAlt: "Foto profil", all: "Semua", disciplines: "Bidang kreatif",
     workLabel: "KARYA PILIHAN", workTitle: "Ide yang menjadi", workTitleMuted: "karya bermakna.", workIntro: "Ruang untuk ide, eksplorasi, dan karya.", workIntroSecond: "Setiap detail punya ceritanya sendiri.", filterLabel: "Filter kategori karya", explorations: "EKSPLORASI", viewProject: "Lihat detail", placeholderCaption: "Pilihan konsep sementara. Karya asli akan hadir di sini.",
     aboutLabel: "SEKILAS TENTANG AKU", aboutTitle: "Seorang pribadi.", aboutTitleSecond: "Sudut pandang.", aboutTitleAccent: "Sedikit berbeda.", photoLabel: "SOSOK DI BALIK KARYA", curiousNote: "Selalu ingin tahu.", designThinker: "Pemikir desain", curiousCreator: "Kreator penuh rasa ingin tahu", viewCv: "Lihat CV", getToKnow: "Kenalan lebih jauh",
@@ -33,7 +33,7 @@ export const messages = {
     downloadCv: "Download CV",
     footerInviteTitle: "Let's Work Together", footerInviteDescription: "Have a project in mind? Looking for a freelance web developer?", footerInviteNote: "I'm just a message away.",
     contactMe: "Contact Me", accessCv: "Access CV", cvComing: "CV coming soon", cvComingDescription: "The CV has not been added yet. Please check back for the latest version.",
-    home: "Back to home", mainNav: "Main navigation", mobileNav: "Mobile navigation", openMenu: "Open menu", closeMenu: "Close menu", switchLanguage: "Switch to Indonesian", skip: "Skip to content", closeDialog: "Close dialog",
+    home: "Back to home", mainNav: "Main navigation", mobileNav: "Mobile navigation", openMenu: "Open menu", closeMenu: "Close menu", skip: "Skip to content", closeDialog: "Close dialog",
     hello: "Hi, I'm", viewProfile: "See My Profile", hire: "Hire Me", portraitAlt: "Portrait of", all: "All", disciplines: "Creative disciplines",
     workLabel: "SELECTED WORK", workTitle: "Ideas made", workTitleMuted: "into something.", workIntro: "A space for ideas, exploration, and creativity.", workIntroSecond: "Every detail has a story to tell.", filterLabel: "Filter projects by category", explorations: "EXPLORATIONS", viewProject: "View details", placeholderCaption: "Concept placeholders for now. Original work is coming soon.",
     aboutLabel: "A LITTLE ABOUT ME", aboutTitle: "A person.", aboutTitleSecond: "A perspective.", aboutTitleAccent: "A little different.", photoLabel: "THE PERSON BEHIND THE WORK", curiousNote: "Always curious.", designThinker: "Design thinker", curiousCreator: "Curious creator", viewCv: "View CV", getToKnow: "Get to know me",
@@ -106,10 +106,8 @@ export function getLocalizedPortfolio(locale: Locale) {
   return {
     profile: locale === "id" ? profile : {
       ...profile,
-      role: "Software Engineer & Full Stack Developer",
-      bio: "Let’s turn your idea into an AI-powered web product that helps businesses work smarter, from simplifying operations to turning data into insights that support decision-making.",
       about: [
-        "I’m an Informatics Engineering student at Universitas Negeri Malang focused on Software Engineering. My technical experience covers requirements elicitation, interface and backend logic development, and database integration for village services, tourism, and business operations. As a teaching assistant, I also guide students in implementing database designs as working applications.",
+        "I'm an Informatics Engineering student at Universitas Negeri Malang with UX research training from Harisenin. I turn research findings into testable prototypes with Figma, FigJam, and Framer, then build responsive interfaces with React and Next.js. I've contributed to 4 UI/UX projects and 6 web applications, and I'm expanding my back-end skills with PostgreSQL and NoSQL.",
       ],
     },
     projects: locale === "id" ? projects : projects.map(project => ({ ...project, description: englishDescriptions[project.id] ?? project.description })),

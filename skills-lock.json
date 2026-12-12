@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "skills": {
+    "neon": {
+      "source": "neondatabase/agent-skills",
+      "sourceType": "github",
+      "computedHash": "fc4fc591c853dafa89046b9746b6062ad9c7f40d1445f28e1094ec767a85f1a4"
+    },
+    "neon-postgres": {
+      "source": "neondatabase/agent-skills",
+      "sourceType": "github",
+      "computedHash": "827745212b673d6afd1b3ebd110aee7e7205b351d85d44c365e310ae2bc112cd"
+    }
+  }
+}

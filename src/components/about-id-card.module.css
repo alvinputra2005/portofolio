@@ -18,8 +18,9 @@
 }
 
 .scene { position: absolute; inset: 0; }
+.physicsCanvas { position: absolute; inset: -130px -56px -75px; pointer-events: none; }
 .lanyard { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-.anchor { position: absolute; left: 50%; top: -7px; width: 84px; height: 14px; transform: translateX(-50%); border-radius: 999px; background: linear-gradient(#fff, #e7edf2); box-shadow: 0 2px 5px #003b5d12, inset 0 0 0 1px #dce5ea; }
+.anchor { position: absolute; z-index: 1; left: 50%; top: -7px; width: 84px; height: 14px; transform: translateX(-50%); border-radius: 999px; background: linear-gradient(#fff, #e7edf2); box-shadow: 0 2px 5px #003b5d12, inset 0 0 0 1px #dce5ea; }
 .anchor > span { display: block; width: 57px; height: 4px; margin: 5px auto; border-radius: 8px; background: #005a91; }
 
 .card {
@@ -42,7 +43,6 @@
   text-align: left;
   -webkit-tap-highlight-color: transparent;
   will-change: transform;
-  backface-visibility: hidden;
 }
 
 /* Keep the mount centered even when the card reaches its maximum width. */
@@ -51,6 +51,7 @@
 }
 
 .card:active,.card[data-dragging="true"] { cursor: grabbing; }
+.stage[data-lanyard-renderer="physics"] .card { transform: var(--lanyard-transform, none) !important; }
 .card:focus-visible { outline: 3px solid #1687ce; outline-offset: 7px; }
 .clip { position: absolute; z-index: 3; left: calc(50% - 13px); top: -34px; width: 26px; height: 50px; border: 1px solid #9aabb6; border-radius: 8px 8px 5px 5px; background: linear-gradient(100deg, #a4b5c0, #f8fcff 28%, #d4dfe5 44%, #fff 57%, #a3b5c1); box-shadow: 1px 3px 4px #002f4c25; }
 .clip::before { content: ""; position: absolute; inset: 7px 5px 13px; border: 2px solid #8c9fab; border-radius: 5px; background: linear-gradient(#d1dfe7, #f6fbff); box-shadow: inset 1px 1px 2px #003b5d35; }

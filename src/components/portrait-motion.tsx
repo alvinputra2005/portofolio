@@ -4,7 +4,23 @@ import Image from "next/image";
 import type { PointerEvent } from "react";
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 
-export function PortraitMotion({ src, alt, variant = "hero" }: { src: string; alt: string; variant?: "hero" | "about" }) {
+const heroSizes = "(max-width: 360px) 240px, (max-width: 900px) 280px, 330px";
+
+function heroSources(src: string) {
+  if (src === "/images/alvin-hero-framed.webp") {
+    return "/images/alvin-hero-framed-384.webp 384w, /images/alvin-hero-framed-704.webp 704w, /images/alvin-hero-framed.webp 888w";
+  }
+  if (/^\/api\/portfolio-media\/[\da-f-]{36}\/$/i.test(src)) {
+    return [384, 704, 960].map(width => `${src}?width=${width} ${width}w`).join(", ");
+  }
+}
+
+export function PortraitMotion({ src, alt, variant = "hero", onHeroImageReady }: {
+  src: string;
+  alt: string;
+  variant?: "hero" | "about";
+  onHeroImageReady?: () => void;
+}) {
   const isAbout = variant === "about";
   const reducedMotion = useReducedMotion();
   const pointerX = useMotionValue(0);
@@ -75,7 +91,18 @@ export function PortraitMotion({ src, alt, variant = "hero" }: { src: string; al
         </div> : <motion.div className="reference-portrait-backdrop" style={{ boxShadow: reducedMotion ? "none" : shadow }}>
           {rings}
           <div className="reference-profile-photo">
-            <Image src={src} alt={alt} fill priority draggable={false} sizes="(max-width: 900px) 80vw, 470px" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- Supply pre-sized local and CMS variants directly. */}
+            <img
+              ref={image => { if (image?.complete && image.naturalWidth > 0) onHeroImageReady?.(); }}
+              onLoad={onHeroImageReady}
+              src={src}
+              srcSet={heroSources(src)}
+              sizes={heroSizes}
+              alt={alt}
+              fetchPriority="high"
+              decoding="async"
+              draggable={false}
+            />
           </div>
           {lightLayer}
         </motion.div>}

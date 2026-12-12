@@ -1,24 +1,26 @@
 "use client";
 
+import { messages } from "@/data/translations";
+
 import Image from "next/image";
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
-import { BadgeCheck, ChevronLeft, ChevronRight, ImagePlus, Maximize2, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
 import { useContent } from "./content-provider";
 import { Dialog } from "./dialog";
-import { useLanguage } from "./language-provider";
 import { Reveal } from "./reveal";
 
 export function Credentials() {
-  const { copy } = useLanguage();
+  const copy = messages.en;
   const { credentials } = useContent();
   const [filter, setFilter] = useState<"all" | "certificate" | "award">("all");
   const [cursor, setCursor] = useState(0);
   const [detailOpen, setDetailOpen] = useState(false);
   const gesture = useRef<{ x: number; y: number } | null>(null);
   const suppressClick = useRef(false);
-  const slides = credentials.filter(item => filter === "all" || item.kind === filter).flatMap(credential =>
-    (credential.photos.length ? credential.photos : [null]).map((photo, index) => ({ ...credential, photo, photoIndex: index })),
-  );
+  const slides = credentials.filter(item => filter === "all" || item.kind === filter).flatMap(credential => {
+    const photos = credential.photos.filter(Boolean);
+    return (photos.length ? photos : [null]).map((photo, photoIndex) => ({ ...credential, photo, photoIndex }));
+  });
   const count = slides.length;
   const wrap = (index: number) => (index % count + count) % count;
   const activeIndex = count ? wrap(cursor) : 0;
@@ -69,18 +71,12 @@ export function Credentials() {
               const virtualIndex = cursor + position;
               const slideIndex = wrap(virtualIndex);
               const slide = slides[slideIndex];
-              const Icon = slide.kind === "certificate" ? BadgeCheck : Trophy;
               const selected = position === 0;
               return <button key={`${filter}-${virtualIndex}`} type="button" className="credential-slide" data-position={position} data-slide-index={slideIndex} aria-pressed={selected} tabIndex={selected ? 0 : -1} aria-label={`${selected ? copy.credentialView : copy.credentialSelect}: ${slide.title} (${slide.photoIndex + 1})`} style={{ "--slide-offset": position, "--slide-scale": selected ? 1 : Math.abs(position) === 1 ? .85 : .7, zIndex: 3 - Math.abs(position) } as CSSProperties} onClick={() => {
                 if (suppressClick.current) { suppressClick.current = false; return; }
                 if (selected) setDetailOpen(true); else move(position);
               }}>
-                {slide.photo ? <Image src={slide.photo} alt={`${slide.title} ${slide.photoIndex + 1}`} fill sizes="(max-width: 650px) 85vw, 520px" draggable={false} /> : <span className="credential-document-placeholder">
-                  <span className="credential-document-heading"><Icon size={21} strokeWidth={1.5} aria-hidden="true" /><span>{category(slide.kind)}</span><span>{String(slide.photoIndex + 1).padStart(2, "0")}</span></span>
-                  <span className="credential-document-body"><ImagePlus size={36} strokeWidth={1.2} aria-hidden="true" /><strong>{slide.title}</strong><span>{copy.credentialDocumentComing}</span></span>
-                  <span className="credential-document-issuer">{slide.issuer}</span>
-                </span>}
-                <span className="credential-expand"><Maximize2 size={16} aria-hidden="true" /></span>
+                {slide.photo ? <Image src={slide.photo} alt={`${slide.title} ${slide.photoIndex + 1}`} fill sizes="(max-width: 650px) 85vw, 520px" draggable={false} /> : <span className="credential-document-title">{slide.title}</span>}
               </button>;
             })}
           </div>

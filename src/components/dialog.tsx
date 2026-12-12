@@ -1,8 +1,9 @@
 "use client";
 
+import { messages } from "@/data/translations";
+
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
-import { useLanguage } from "./language-provider";
 
 export function Dialog({ open, onClose, title, children, className = "" }: {
   open: boolean;
@@ -12,7 +13,7 @@ export function Dialog({ open, onClose, title, children, className = "" }: {
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const { copy } = useLanguage();
+  const copy = messages.en;
 
   useEffect(() => {
     const element = ref.current;

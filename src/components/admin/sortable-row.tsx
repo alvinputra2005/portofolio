@@ -14,7 +14,7 @@ export function SortableRow({id,title,children,sortable,disabled,active,instruct
   return()=>window.removeEventListener("keydown",cancel);
  },[active,controls,onCancel,y]);
  return <Reorder.Item as="article" value={id} style={{y}} drag={sortable&&!disabled?"y":false} dragListener={false} dragControls={controls} dragMomentum={false} onDragStart={onStart} onDragEnd={onEnd} className={active?"admin-row-dragging":undefined} transition={reducedMotion?{duration:0}:{duration:.18}}>
-  {sortable&&<button type="button" className="admin-drag-handle" aria-disabled={disabled} aria-label={`Geser urutan ${title}`} aria-describedby={instructions} title="Geser untuk mengatur urutan. Keyboard: panah atas/bawah." onPointerDown={event=>{if(disabled||event.button!==0)return;event.currentTarget.focus({preventScroll:true});controls.start(event);}} onPointerCancel={cancelDrag} onKeyDown={event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();if(!disabled&&!active)onMove(event.key==="ArrowUp"?-1:1);}}}><Menu size={19}/></button>}
+  {sortable&&<button type="button" className="admin-drag-handle" aria-disabled={disabled} aria-label={`Reorder ${title}`} aria-describedby={instructions} title="Drag to reorder, or press the Up and Down arrow keys." onPointerDown={event=>{if(disabled||event.button!==0)return;event.currentTarget.focus({preventScroll:true});controls.start(event);}} onPointerCancel={cancelDrag} onKeyDown={event=>{if(event.key==="ArrowUp"||event.key==="ArrowDown"){event.preventDefault();if(!disabled&&!active)onMove(event.key==="ArrowUp"?-1:1);}}}><Menu size={19}/></button>}
   {children}
  </Reorder.Item>;
 }

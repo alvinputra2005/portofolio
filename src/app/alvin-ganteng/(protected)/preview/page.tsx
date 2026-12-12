@@ -1,6 +1,19 @@
-import {requireAdmin} from "@/lib/supabase/server";
-import {resolveMedia} from "@/lib/cms/media";
+import {requireAdmin} from "@/lib/admin/server";
+import {database} from "@/lib/neon/server";
+import {getMedia, resolveMedia} from "@/lib/cms/media";
+import {mediaIds, type Publication} from "@/lib/cms/model";
 import {ContentProvider} from "@/components/content-provider";
+import Link from "next/link";
 import {Portfolio} from "@/components/portfolio";
-import type {Publication} from "@/lib/cms/model";
-export default async function Page(){const{client}=await requireAdmin();const{data,error}=await client.from("content_entries").select("*");if(error)throw new Error("Draft belum dapat dimuat.");const rows=await resolveMedia(client,data.map(e=>({id:e.id,kind:e.kind,position:e.position,payload:e.draft})) as Publication[],true);return <><div className="admin-preview-banner">Preview draft — hanya untuk admin <a href="/alvin-ganteng">Kembali ke studio</a></div><ContentProvider rows={rows}><Portfolio/></ContentProvider></>;}
+
+export default async function Page() {
+  await requireAdmin();
+  const {rows} = await database().query<Publication>(
+    "select id, kind, position, draft as payload from public.content_entries order by position, id");
+  const media = await getMedia(mediaIds(rows));
+  const entries = resolveMedia(rows, media.map(row => row.id), true);
+  return <>
+    <div className="admin-preview-banner">Draft preview · administrators only <Link href="/alvin-ganteng">Back to studio</Link></div>
+    <ContentProvider rows={entries}><Portfolio/></ContentProvider>
+  </>;
+}

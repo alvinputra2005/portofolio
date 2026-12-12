@@ -1,0 +1,4 @@
+Jakarta skyline at night, photographed by Robin Widjaja.
+Source: https://commons.wikimedia.org/wiki/File:Jakarta_skyline_at_night_--_Business_District_area_at_Jalan_Jenderal_Sudirman,_Central_Jakarta,_as_seen_from_Kuningan_District,_South_Jakarta,_Indonesia.jpg
+License: Creative Commons Attribution-ShareAlike 4.0 International (https://creativecommons.org/licenses/by-sa/4.0/).
+Changes: resized and converted to WebP. The footer crops the image and adds a blue overlay.

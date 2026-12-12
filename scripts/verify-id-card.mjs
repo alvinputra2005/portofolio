@@ -5,15 +5,16 @@ import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "@playwright/test";
 
 const url = process.env.PREVIEW_URL || "http://127.0.0.1:3192";
-const preview = process.env.PREVIEW_URL ? null : spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3192"], { stdio: "ignore", windowsHide: true });
+const preview = process.env.PREVIEW_URL ? null : spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3192"], { stdio: "ignore", windowsHide: true, env: {...process.env, DATABASE_URL: ""} });
 const selector = "#tentang figure button";
 let browser;
 
 async function settle(page) {
   await page.waitForFunction(sel => {
     const card = document.querySelector(sel);
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(card).transform);
-    return Math.abs(matrix.e) < .15 && Math.abs(matrix.f) < .15 && Number(getComputedStyle(card.parentElement).opacity) > .99;
+    const styles = getComputedStyle(card);
+    const matrix = new DOMMatrixReadOnly(styles.transform);
+    return Math.abs(matrix.e) < .15 && Math.abs(matrix.f) < .15 && Number(styles.opacity) > .99 && styles.pointerEvents === "auto";
   }, selector);
 }
 
@@ -24,7 +25,7 @@ try {
     await delay(150);
   }
   await mkdir("artifacts", { recursive: true });
-  browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || (process.platform === "win32" ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" : undefined), headless: true });
+  browser = await chromium.launch({ executablePath: process.env.BROWSER_PATH || (process.platform === "win32" ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" : undefined), headless: true, args: ["--disable-webgl"] });
   const errors = [];
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "no-preference" });
   page.on("pageerror", error => errors.push(error.message));
@@ -32,9 +33,55 @@ try {
   await page.evaluate(() => document.fonts.ready);
   const stage = page.locator("#tentang figure");
   const card = page.locator(selector);
+  const section = page.locator("#tentang");
+  await section.evaluate(element => window.scrollBy({
+    top: element.getBoundingClientRect().top - innerHeight - 8,
+    behavior: "instant",
+  }));
+  await delay(100);
   assert.equal(await stage.getAttribute("data-revealed"), "false", "Card waits for the About section");
-  await stage.scrollIntoViewIfNeeded();
+  assert.equal(await section.evaluate(el => getComputedStyle(el).overflowY), "clip", "About clips the badge at its upper boundary");
+  const entrance = await stage.evaluate(element => {
+    const card = element.querySelector("button");
+    const anchor = card.previousElementSibling;
+    const rope = element.querySelector("svg path");
+    const section = element.closest("section");
+    const frames = [];
+    const start = performance.now();
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+    return new Promise(resolve => requestAnimationFrame(function sample(time) {
+      const styles = getComputedStyle(card);
+      const matrix = new DOMMatrixReadOnly(styles.transform);
+      const points = rope.getAttribute("d").match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number);
+      const stageRect = element.getBoundingClientRect();
+      const anchorRect = anchor.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const boundary = section.getBoundingClientRect().top;
+      frames.push({
+        drop: matrix.f,
+        sway: matrix.e,
+        pitch: matrix.m22,
+        opacity: Number(styles.opacity),
+        crossesBoundary: cardRect.top < boundary && cardRect.bottom > boundary + 4,
+        anchorTop: anchorRect.top - stageRect.top,
+        anchorLeft: anchorRect.left - stageRect.left,
+        connectionError: Math.hypot(points.at(-2) - 5 - stageRect.width / 2 - matrix.e, points.at(-1) - 84 - matrix.f),
+      });
+      if (styles.pointerEvents !== "auto" && time - start < 4500) requestAnimationFrame(sample);
+      else resolve(frames);
+    }));
+  });
   await page.waitForFunction(() => document.querySelector("#tentang figure").dataset.revealed === "true");
+  assert(entrance.some(frame => frame.opacity > .2 && frame.drop < -100 && frame.pitch < -.6), "Card starts visibly upside down above the hook");
+  assert(entrance.some(frame => frame.opacity > .9 && frame.crossesBoundary), "The flip travels through the clipped section boundary");
+  assert(entrance.every(frame => Math.abs(frame.anchorTop - entrance[0].anchorTop) < .25 && Math.abs(frame.anchorLeft - entrance[0].anchorLeft) < .25), "Hook stays fixed throughout the drop");
+  assert(entrance.filter(frame => frame.opacity > .2).every(frame => frame.connectionError < .75), "The strap follows the clip through the flip");
+  const firstBounce = entrance.findIndex(frame => frame.drop > 18);
+  const rebound = entrance.findIndex((frame, index) => index > firstBounce && frame.drop < -8);
+  assert(firstBounce >= 0 && rebound > firstBounce && entrance.slice(rebound + 1).some(frame => frame.drop > 3),
+    "Tension catches the card, then it rebounds above and below rest");
+  assert(entrance.some(frame => frame.sway > 7) && entrance.some(frame => frame.sway < -3), "The hanging card sways during the drop");
+  assert(Math.abs(entrance.at(-1).drop) < .15 && entrance.at(-1).pitch > .99, "The lanyard settles upright at its original height");
   await settle(page);
   assert.equal(await card.locator('img[src="/images/alvin-about-seated-v2.webp"]').count(), 1, "Uses Alvin's second original photo");
   await card.locator("img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
@@ -104,11 +151,9 @@ try {
   assert(sync.frames > 20 && sync.maximumError < .75, "Card and rope stay aligned on every sampled frame");
   console.log("PASS: repeated direction changes, dragging outside card, smooth re-grab during return, synchronized rope and card");
 
-  await page.locator(".language-toggle").click();
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
-  assert.equal(await stage.locator("figcaption").count(), 0, "Drag hint stays removed in both languages");
+  assert.equal(await stage.locator("figcaption").count(), 0, "Drag hint stays removed");
   assert.match(await card.getAttribute("aria-label"), /Draggable profile/);
-  await page.locator(".language-toggle").click();
 
   for (const width of [320, 390, 651, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -123,7 +168,7 @@ try {
     assert(textFits, `All card details fit at ${width}px`);
     if ([320, 390, 768].includes(width)) await page.locator("#tentang").screenshot({ path: `artifacts/about-id-card-${width}.png`, style: ".reference-header { visibility: hidden; }" });
   }
-  console.log("PASS: Indonesian/English labels and readable card content from 320px to desktop");
+  console.log("PASS: English labels and readable card content from 320px to desktop");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForFunction(sel => Math.abs(new DOMMatrixReadOnly(getComputedStyle(document.querySelector(sel)).transform).b) < .001, selector);

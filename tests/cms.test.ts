@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 import {PGlite} from "@electric-sql/pglite";
 import {initialPublications} from "../src/lib/cms/initial";
 import {contentFromRows} from "../src/lib/cms/content";
-import {payloadSchema,emptyPayload,localized,mediaIds} from "../src/lib/cms/model";
+import {captionLength,defaultCaptionLimit,emptyPayload,localized,maxCaptionLimit,mediaIds,payloadSchema} from "../src/lib/cms/model";
 import {makeDesign,designSchema,applySuggestion,changeTemplate,normalizeDesign} from "../src/lib/mockup/model";
 import {localAdminAllowed} from "../src/lib/admin/local-access";
 
@@ -17,7 +17,10 @@ test("direct local admin access is opt-in, loopback-only, and never enabled in p
 
 test("seed preserves existing content, captions and crop, with schema-valid bilingual payloads",()=>{
  const rows=initialPublications();assert.equal(rows.length,32);rows.forEach(r=>assert.doesNotThrow(()=>payloadSchema(r.kind).parse(r.payload)));
- const id=contentFromRows(rows,"id"),en=contentFromRows(rows,"en");assert.equal(id.profile.name,"Alvin");assert.equal(id.experiences.length,3);assert.equal(id.experiences[2].cropY,72);assert(id.experiences[0].caption.length>0);assert.notEqual(id.experiences[0].caption,en.experiences[0].caption);assert.equal(id.techItems.length,16);
+ const id=contentFromRows(rows,"id"),en=contentFromRows(rows,"en");assert.equal(id.profile.name,"Alvin");assert.equal(id.experiences.length,3);assert.equal(id.experiences[2].cropY,72);assert(id.experiences[0].caption.length>0);assert.notEqual(id.experiences[0].caption,en.experiences[0].caption);
+ assert.deepEqual(id.skillGroups.map(group=>group.id),["design","frontend","backend"]);
+ assert.deepEqual(id.techItems.slice(0,3).map(tool=>tool.name),["Figma","Canva","Framer"]);
+ assert.equal(id.techItems.length,10);
  const reordered=contentFromRows(rows.map(r=>r.id==="experience-03"?{...r,position:-1}:r),"id");assert.equal(reordered.experiences[0].cropY,72);assert.equal(reordered.experiences[0].photos[0],"/images/experience/asprak-alpro.jpeg");
 });
 test("empty database stays empty and English falls back by field",()=>{
@@ -51,12 +54,39 @@ test("legacy portrait and classic designs migrate to square without losing sourc
  }
 });
 
-test("saved default phones grow without moving custom or locked layouts",()=>{
+test("photo caption limits apply to the public caption while older entries can still be saved",()=>{
+ for(const kind of ["experience","project","achievement"] as const){
+  const initial=initialPublications().find(row=>row.kind===kind)!.payload;
+  assert.equal(initial.id.captionLimit,defaultCaptionLimit);
+  const payload={id:{...initial.id,caption:"The archived caption can be longer.",captionLimit:3},en:{...initial.en,caption:"A😀B"}};
+  assert.equal(captionLength(payload.en.caption),3);
+  assert(payloadSchema(kind).safeParse(payload).success);
+  assert(!payloadSchema(kind).safeParse({...payload,en:{...payload.en,caption:"A😀BC"}}).success);
+  assert(!payloadSchema(kind).safeParse({...payload,en:{...payload.en,caption:""}}).success);
+  assert(!payloadSchema(kind).safeParse({...payload,id:{...payload.id,captionLimit:maxCaptionLimit+1}}).success);
+  const legacy=structuredClone(initial);
+  delete legacy.id.captionLimit;
+  legacy.en.caption="A".repeat(maxCaptionLimit+1);
+  assert(payloadSchema(kind).safeParse(legacy).success);
+ }
+});
+
+test("saved default phones become slimmer without moving custom or locked layouts",()=>{
  const old=makeDesign("phone","Judul","Deskripsi","",["/images/one.png","/images/two.png"]);old.showcase.popups=true;
  Object.assign(old.nodes[4],{x:300,y:450,width:270,height:495,rotation:-7});Object.assign(old.nodes[5],{x:570,y:310,width:250,height:500,rotation:7});
- const larger=normalizeDesign(old);assert.equal(larger.showcase.popups,false);assert(larger.nodes[4].width>=old.nodes[4].width*1.3);assert(larger.nodes[5].width>=old.nodes[5].width*1.3);assert.deepEqual(larger.nodes.map(node=>node.asset),old.nodes.map(node=>node.asset));assert.deepEqual(normalizeDesign(larger),larger);
- const formerLarge=structuredClone(larger);Object.assign(formerLarge.nodes[4],{x:205,y:360});Object.assign(formerLarge.nodes[5],{x:650,y:300});
- const closer=normalizeDesign(formerLarge);assert(closer.nodes[5].x-closer.nodes[4].x<=360);assert(Math.abs(closer.nodes[5].y-closer.nodes[4].y)<=50);assert.deepEqual(closer.nodes.map(node=>node.asset),formerLarge.nodes.map(node=>node.asset));assert.deepEqual(normalizeDesign(closer),closer);
+ const slimmer=normalizeDesign(old);assert.equal(slimmer.showcase.popups,false);assert.deepEqual(slimmer.nodes.map(node=>node.asset),old.nodes.map(node=>node.asset));assert.deepEqual(normalizeDesign(slimmer),slimmer);
+ const formerLarge=structuredClone(slimmer);
+ Object.assign(formerLarge.nodes[4],{x:250,y:360,width:370,height:680});
+ Object.assign(formerLarge.nodes[5],{x:600,y:315,width:350,height:643});
+ assert.deepEqual(normalizeDesign(formerLarge),slimmer);
+ for(const node of slimmer.nodes.filter(node=>node.frame==="phone")) {
+  assert(node.width<300);
+  assert(node.height/node.width>2.1);
+ }
+ const mixed=makeDesign("combined","Judul","","",["/images/one.png","/images/two.png"]);
+ const formerMixed=structuredClone(mixed);
+ Object.assign(formerMixed.nodes[5],{x:760,y:320,width:320,height:588});
+ assert.deepEqual(normalizeDesign(formerMixed),mixed);
  old.nodes[4].x=120;old.nodes[5].locked=true;const custom=normalizeDesign(old);assert.deepEqual(custom.nodes[4],old.nodes[4]);assert.deepEqual(custom.nodes[5],old.nodes[5]);
 });
 test("city photo remains subtle and user overlays and names survive AI revisions",()=>{

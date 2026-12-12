@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Stage,Layer,Rect,Text,Group,Image as CanvasImage,Circle,Transformer} from "react-konva";
 import type Konva from "konva";
 import type {MockupDesign,MockupNode} from "@/lib/mockup/model";
@@ -14,11 +14,19 @@ export default function MockupCanvas({design,onChange,selected,onSelect,onReady}
  useEffect(()=>{onReady(stage.current);return()=>onReady(null);},[onReady]);
  useEffect(()=>{function sharpen(){const ratio=Math.max(mockupPreviewPixelRatio,Math.min(4,window.devicePixelRatio||1));stage.current?.getLayers().forEach(layer=>{layer.getCanvas().setPixelRatio(ratio);layer.getCanvas().getContext()._context.imageSmoothingQuality="high";});stage.current?.batchDraw();}sharpen();window.addEventListener("resize",sharpen);return()=>window.removeEventListener("resize",sharpen);},[scale]);
  useEffect(()=>{let active=true;Promise.all(['700 88px "Outfit Variable"','700 48px "Montserrat Variable"','400 26px "Poppins"'].map(font=>document.fonts.load(font))).then(()=>{if(!active)return;stage.current?.find("Text").forEach(node=>{const text=node as Konva.Text,font=text.fontFamily();text.fontFamily("Arial");text.fontFamily(font);});stage.current?.draw();});return()=>{active=false;};},[]);
- useEffect(()=>{const observer=new ResizeObserver(([entry])=>setFitScale(Math.min(1,entry.contentRect.width/design.width)));if(wrap.current)observer.observe(wrap.current);return()=>observer.disconnect();},[design.width]);
+ useLayoutEffect(()=>{
+  const viewport=wrap.current;
+  if(!viewport||zoom!=="fit")return;
+  const fit=(width:number)=>setFitScale(Math.min(1,Math.floor(width)/design.width));
+  fit(viewport.clientWidth);
+  const observer=new ResizeObserver(([entry])=>fit(entry.contentRect.width));
+  observer.observe(viewport);
+  return()=>observer.disconnect();
+ },[design.width,zoom]);
  useEffect(()=>{const node=stage.current?.findOne(`#${selected}`);const model=design.nodes.find(n=>n.id===selected);transformer.current?.nodes(node&&!model?.locked?[node]:[]);transformer.current?.getLayer()?.batchDraw();},[selected,design]);
  function update(id:string,change:Partial<MockupNode>){onChange({...design,nodes:design.nodes.map(n=>n.id===id?{...n,...change}:n)});}
  const showcase=true,shots=design.nodes.filter(node=>node.type==="screenshot"),nodes=showcase?[...design.nodes.filter(node=>node.type!=="screenshot"&&node.type!=="decoration"&&node.type!=="description"),...shots.slice(1),...shots.slice(0,1)]:design.nodes;
- return <div className="admin-mockup-preview"><label className="admin-canvas-zoom">Preview<select aria-label="Pembesaran preview" value={zoom} onChange={event=>setZoom(event.target.value)}><option value="fit">Pas di layar</option><option value="1">100%</option><option value="2">200%</option></select></label><div ref={wrap} className="admin-canvas-wrap" data-presentation={design.presentation}><Stage width={design.width*scale} height={design.height*scale} scaleX={scale} scaleY={scale} ref={stage} onMouseDown={e=>{if(e.target===e.target.getStage())onSelect(null);}} onTouchStart={e=>{if(e.target===e.target.getStage())onSelect(null);}}><Layer imageSmoothingEnabled>
+ return <div className="admin-mockup-preview"><label className="admin-canvas-zoom">Preview<select aria-label="Preview zoom" value={zoom} onChange={event=>setZoom(event.target.value)}><option value="fit">Fit to screen</option><option value="1">100%</option><option value="2">200%</option></select></label><div ref={wrap} className="admin-canvas-wrap" data-preview-zoom={zoom} data-presentation={design.presentation}><Stage width={design.width*scale} height={design.height*scale} scaleX={scale} scaleY={scale} ref={stage} onMouseDown={e=>{if(e.target===e.target.getStage())onSelect(null);}} onTouchStart={e=>{if(e.target===e.target.getStage())onSelect(null);}}><Layer imageSmoothingEnabled>
  <ShowcaseBackground design={design}/>
  {nodes.map(node=><Artwork key={node.id} node={node} showcase={showcase} select={()=>onSelect(node.id)} update={change=>update(node.id,change)}/>)}
  {showcase&&<ShowcaseCopy design={design}/>}

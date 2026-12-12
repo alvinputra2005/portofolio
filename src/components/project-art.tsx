@@ -1,12 +1,13 @@
 "use client";
 
+import { messages } from "@/data/translations";
+
 import Image from "next/image";
 import { Aperture, ArrowUpRight, Film, Image as ImageIcon, Play } from "lucide-react";
 import type { Project } from "@/data/portfolio";
-import { useLanguage } from "./language-provider";
 
 export function ProjectArt({ project }: { project: Project }) {
-  const { copy } = useLanguage();
+  const copy = messages.en;
   if (project.image) {
     return <div className={`project-art art-${project.variant}`}><Image src={project.image} alt={project.title} fill sizes="(max-width: 720px) 100vw, 50vw" /></div>;
   }

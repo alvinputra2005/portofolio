@@ -1,35 +1,45 @@
 "use client";
 
+import { messages } from "@/data/translations";
+
 import Image from "next/image";
+import Link from "next/link";
 import { Monitor } from "lucide-react";
+import { articleCopy, articleHref } from "@/lib/cms/articles";
+import { projectCategoryLabel } from "@/lib/cms/model";
 import { useContent } from "./content-provider";
 import { DocumentationGallery } from "./documentation-gallery";
-import { useLanguage } from "./language-provider";
 import { Reveal } from "./reveal";
+import { ArticleCardLink } from "./article-card-link";
 
-export function Projects() {
-  const { copy } = useLanguage();
+export function Projects({archive = false}: {archive?: boolean}) {
+  const copy = messages.en;
   const { softwareProjects } = useContent();
 
-  return <section className="reference-experience reference-projects" id="proyek" aria-labelledby="projects-title">
+  return <section className="reference-experience reference-projects" id={archive ? undefined : "proyek"} aria-labelledby={archive ? "article-page-title" : "projects-title"}>
     <div className="container projects-layout">
-      <Reveal><h2 className="reference-experience-title" id="projects-title"><mark>{copy.projectsTitle}</mark></h2></Reveal>
+      {!archive && <Reveal><h2 className="reference-experience-title" id="projects-title"><mark>{copy.projectsTitle}</mark></h2></Reveal>}
       <div className="reference-experience-grid">
-        {softwareProjects.map((project, index) => <Reveal key={project.id} delay={index * .08} className="reference-experience-column">
-          <article className="project-showcase-card" aria-labelledby={`${project.id}-title`}>
-            <div className="reference-experience-meta">
+        {(archive ? softwareProjects : softwareProjects.slice(0, 3)).map((project, index) => <Reveal key={project.id} delay={Math.min(index, 2) * .08} className="reference-experience-column">
+          <article className="project-showcase-card article-card" aria-labelledby={`${project.id}-title`}>
+            <ArticleCardLink section="proyek" id={project.id} title={project.title}>
+            <div className="reference-experience-meta reference-experience-meta--with-range">
               <div className={`reference-experience-logo${project.logo ? " has-image" : ""}`}>
                 {project.logo ? <Image src={project.logo} alt={project.title} width={50} height={50} /> : <><Monitor size={24} strokeWidth={1.4} aria-hidden="true" /><span>{copy.experienceLogo}</span></>}
               </div>
-              <div><h3 className="reference-experience-company" id={`${project.id}-title`}>{project.title}</h3><p className="reference-experience-period">{project.year} <span aria-hidden="true">·</span> {project.role}</p></div>
+              <div>
+                <h3 className="reference-experience-company" id={`${project.id}-title`}>{project.title}</h3>
+                <p className="reference-experience-period">{project.year} <span aria-hidden="true">·</span> {project.role}</p>
+                <p className="reference-experience-date-range">{project.dateRange?.trim() || "Start month–End month, Year"}</p>
+              </div>
             </div>
-            <DocumentationGallery photos={project.photos} label={`${copy.projectsGallery}: ${project.category}`} photoLabel={`${copy.experiencePhoto} ${project.title}`} placeholder={copy.experiencePhotoComing} />
-            <p className="reference-experience-description">{project.description}</p>
-            {(project.url || project.repository) && <div className="project-links">{project.url && <a href={project.url} target="_blank" rel="noreferrer">{copy.viewProject}</a>}{project.repository && <a href={project.repository} target="_blank" rel="noreferrer">Repository</a>}</div>}
+            <DocumentationGallery layout="cover" photos={project.photos} summary={project.summary || project.description} label={`${copy.projectsGallery}: ${projectCategoryLabel(project.category)}`} photoLabel={`${copy.experiencePhoto} ${project.title}`} placeholder={copy.experiencePhotoComing} />
+            </ArticleCardLink>
+            {project.url && <div className="project-links"><a href={project.url} target="_blank" rel="noreferrer">{copy.viewProject}</a></div>}
           </article>
         </Reveal>)}
       </div>
-      {softwareProjects.some(project => project.isPlaceholder) && <p className="reference-experience-note">{copy.projectsComing}</p>}
+      {!archive && <div className="article-list-action"><Link className="button button-primary" href={articleHref("proyek")}>{articleCopy.en.allProjects}</Link></div>}
     </div>
   </section>;
 }
