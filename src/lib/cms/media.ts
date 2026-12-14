@@ -71,7 +71,13 @@ export function mediaResponse(body: Buffer, mime: string, isPublic = false) {
   const bytes = body.buffer instanceof ArrayBuffer
     ? new Uint8Array(body.buffer, body.byteOffset, body.byteLength)
     : new Uint8Array(body);
-  return new Response(bytes, {headers: {
+  let offset=0;
+  const stream=new ReadableStream<Uint8Array>({pull(controller){
+    if(offset>=bytes.length){controller.close();return;}
+    const end=Math.min(offset+64*1024,bytes.length);
+    controller.enqueue(bytes.subarray(offset,end));offset=end;
+  }});
+  return new Response(stream, {headers: {
     "Content-Type": type,
     "Content-Length": String(body.length),
     "Cache-Control": isPublic ? "public, max-age=300, s-maxage=300" : "private, no-store",

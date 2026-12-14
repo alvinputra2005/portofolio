@@ -1,0 +1,14 @@
+artifacts
+out
+.env*
+!.env.example
+.openai
+.agents
+.codex
+prestasi
+Sertifikasi
+Kegiatan
+/*.pdf
+/*.png
+/*.jpeg
+!public/**
