@@ -1,7 +1,7 @@
 import { localized, projectDisplayName, projectDisplayYear, type Publication, type Data } from "./model";
 import type { Profile, Experience, SoftwareProject, Achievement, Credential } from "../../data/portfolio";
 
-export type ManagedProfile = Profile & { fullName: string; cardArtwork: string; university: string; universityLogo: string };
+export type ManagedProfile = Profile & { fullName: string; cardArtwork: string; university: string; universityLogo: string; semester?: number | null };
 type CardSummary = { summary?: string };
 type PhotoCaption = { caption?: string };
 export type ManagedExperience = Experience & CardSummary & { caption: string; cropY: number; dateRange: string };

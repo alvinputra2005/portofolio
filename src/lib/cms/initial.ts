@@ -12,7 +12,7 @@ export function initialPublications(): Publication[] {
       payload: { id: { ...base.id, ...data }, en: english },
     });
   }
-  add("profile", "profile", { ...id.profile, fullName: "Putu Alvin Mahendra Putra", ...id.profile.statistics, cardArtwork: "/images/alvin-id-artwork.webp", university: "Universitas Negeri Malang", universityLogo: "/images/logo-um-144.webp", cvUrl: id.profile.cvUrl || "" }, { bio: en.profile.bio, about: en.profile.about, role: en.profile.role });
+  add("profile", "profile", { ...id.profile, fullName: "Putu Alvin Mahendra Putra", ...id.profile.statistics, semester: 5, cardArtwork: "/images/alvin-id-artwork.webp", university: "Universitas Negeri Malang", universityLogo: "/images/logo-um-144.webp", cvUrl: id.profile.cvUrl || "" }, { bio: en.profile.bio, about: en.profile.about, role: en.profile.role });
   // Remove fields not editable in the CMS schema.
   delete rows[0].payload.id.statistics; delete rows[0].payload.id.portrait;
   const captions = ["Mendampingi mahasiswa membangun sistem informasi dalam sesi praktikum.", "Membantu mahasiswa memahami dan menerapkan konsep basis data.", "Mendampingi mahasiswa menyusun logika dan latihan pemrograman."];

@@ -15,7 +15,7 @@ export function About() {
   const metrics = [
     { value: profile.statistics.projects, label: copy.aboutProjects, second: copy.aboutProjectsSecond },
     { value: profile.statistics.competitions, label: copy.aboutCompetitions, second: copy.aboutCompetitionsSecond },
-    { value: profile.statistics.experience === null ? null : new Intl.NumberFormat("en").format(profile.statistics.experience), label: copy.aboutExperience, second: copy.aboutExperienceSecond },
+    { value: profile.semester ?? 5, label: copy.aboutSemester, second: copy.aboutSemesterSecond },
   ];
 
   return <section ref={section} className="reference-about" id="tentang" aria-labelledby="about-title">

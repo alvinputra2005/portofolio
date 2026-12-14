@@ -129,7 +129,7 @@ try {
   assert.equal(await page.locator("#proyek .reference-experience-note, #pencapaian .reference-experience-note, #tech-stack .reference-experience-note").count(), 0);
   assert.match(await page.locator("#about-title").innerText(), /Who is Alvin/);
   assert.equal(await page.locator(".reference-about-stats dd").count(), 3);
-  assert.deepEqual(await page.locator(".reference-about-stats dd").allTextContents(), ["10+", "5+", "1.5"]);
+  assert.deepEqual(await page.locator(".reference-about-stats dd").allTextContents(), ["10+", "5+", "5"]);
   assert(await page.locator(".reference-about").evaluate(el => el.previousElementSibling?.id === "beranda"));
   assert.equal(await page.locator(".tech-stack-window").count(), 1);
   assert(await page.locator("#tech-stack .tech-stack-section").evaluate(el => el.previousElementSibling?.querySelector("#skills-title") && el.nextElementSibling?.classList.contains("skill-experience-grid")));
@@ -216,7 +216,7 @@ try {
 
   assert.match(await page.locator("h1").innerText(), /UI\/UX & Product Designer/);
   assert.match(await page.locator("#about-title").innerText(), /Who is Alvin/);
-  assert.deepEqual(await page.locator(".reference-about-stats dd").allTextContents(), ["10+", "5+", "1.5"]);
+  assert.deepEqual(await page.locator(".reference-about-stats dd").allTextContents(), ["10+", "5+", "5"]);
   assert.equal(await page.locator("#experience-title").innerText(), "Experience");
   assert.deepEqual((await page.locator("#pengalaman .reference-experience-role").allTextContents()).sort(), ["Information Systems Teaching Assistant", "Database Teaching Assistant", "Programming Algorithms Teaching Assistant"].sort());
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download CV", exact: true }).click()]);

@@ -349,7 +349,7 @@
   .reference-about-copy { position: relative; top: -8px; }
 }
 .reference-about-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 7px; }
-.reference-about-stats dt { font-size: 15px; font-weight: 500; line-height: 1.45; }
+.reference-about-stats dt { font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
 .reference-about-stats dd { margin: 0; font-family: "Montserrat Variable", sans-serif; font-size: 44px; font-weight: 650; letter-spacing: -1.4px; line-height: 1.15; background: linear-gradient(100deg, #005a91, #38b4ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .reference-about-stats-note { margin-top: 12px; font-size: 10px; color: #657684; }
 .reference-about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 29px; }
