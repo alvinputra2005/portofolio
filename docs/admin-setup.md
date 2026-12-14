@@ -57,7 +57,7 @@ Konten publik memakai cache server 60 detik. Publikasi, penarikan, penghapusan k
 
 Media privat hanya dilayani lewat panel admin. Saat konten diterbitkan, file disalin ke penyimpanan publik di database. Salinan publik dipertahankan hingga media dihapus dari pustaka.
 
-Experience, Projects, and Achievements have public detail pages. Use Card summary for a short preview and Description for the full text. Background, Process and contribution, and Outcome are optional. The editor shows one English form. Existing content uses its English copy where available, and changes go live after you select Publish.
+Experience and Projects have editable public detail pages. Use Card summary for a short preview and Description for the full text. Background, Process and contribution, and Outcome are optional. The editor shows one English form. Existing content uses its English copy where available, and changes go live after you select Publish. The former Achievements admin menu and schema are retired; list, creation, editing, publishing, deletion, and reordering APIs exclude that content type. Historical database records and public archive reading are preserved. Award documents continue to appear in the Achievements category of Credentials.
 
 Use **Photo hover caption** to add a short label over a card photo. **Caption character limit** can be set per card from 1 to 200 characters, with 140 as the default. The form shows the current count and asks you to shorten the text or raise the limit before publishing if it is too long. Leave the caption blank to show the photo without a caption.
 
@@ -66,6 +66,8 @@ In **Certificates & Awards**, upload an image under **Certificate or award image
 ## 5. Membuat cover proyek
 
 Buka **Proyek → Edit → Mockup**. Editor memakai satu template persegi **1200×1200**, dengan dua slot mockup tetap. Gunakan **Choose image** atau **Replace image** pada setiap slot untuk membuka pemilih file perangkat. Pilih Desktop, Mobile, atau gabungan melalui dropdown. Frame perangkat dirender dengan Three.js saat WebGL tersedia.
+
+Untuk gambar layar HP pada slot bawaan, gunakan screenshot portrait **1080×2400 px** (sekitar 9:20), tanpa bingkai HP tambahan. Layar bagian dalam mendekati rasio 1:2,216 setelah bezel; ukuran ini hampir tepat memenuhi layar. Screenshot **390×864 px** juga sesuai untuk sumber kecil, sedangkan **1440×3200 px** cocok untuk sumber lebih tajam. Mode Contain menjaga seluruh screenshot terlihat; Cover memenuhi layar dengan sedikit crop bila rasionya berbeda. Dimensi ekspor seluruh komposisi tetap **1200×1200 px**.
 
 Subjudul berada setelah judul dalam formulir. Deskripsi hanya tampil di bawah perangkat; headline dan tulisan tangan sudah dihapus. Foto `public/images/mockup/kota.jpeg` berasal dari `Dokumentasi/Kota.jpeg`, dengan crop gedung dan opasitas awal 10% pada area berwarna. Opasitas serta crop foto dapat disesuaikan. Pola dekorasi tetap dibatasi pada area putih. QR Prototype dan Case Study ditampilkan jika tautannya diisi. Desain lama dinormalisasi ke format persegi; referensi gambar tambahan lama tetap disimpan agar tidak hilang.
 

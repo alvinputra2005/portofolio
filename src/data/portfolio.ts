@@ -360,10 +360,12 @@ export const softwareProjects: SoftwareProject[] = [
 
 export type Credential = {
   id: string;
-  kind: "certificate" | "award";
+  kind: "certificate" | "award" | "activity";
   title: string;
+  cardTitle?: string;
   issuer: string;
   year: string;
+  dateRange?: string;
   description: string;
   logo: string | null;
   photos: (string | null)[];
@@ -408,7 +410,6 @@ export const navigation = [
   { label: "About", href: "#tentang" },
   { label: "Experience", href: "#pengalaman" },
   { label: "Projects", href: "#proyek" },
-  { label: "Achievements", href: "#pencapaian" },
   { label: "Certificates", href: "#sertifikat" },
   { label: "Tech Stack", href: "#tech-stack" },
   { label: "Contact", href: "#kontak" },

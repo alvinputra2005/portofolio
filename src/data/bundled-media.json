@@ -1,0 +1,202 @@
+[
+  {
+    "url": "/images/logo-nolla.jpg",
+    "size": 11988,
+    "hash": "b821c9ddfcfd0295602901eaada977b3740be62cde9d9309b94f26a3c49ac894"
+  },
+  {
+    "url": "/images/logo-sukomulyo-v2.png",
+    "size": 298911,
+    "hash": "60fb323a164bc2f9e28bb87972c6ef5ee14b07a28a6351fb3a1712680891a757"
+  },
+  {
+    "url": "/images/logo-sukomulyo.jpeg",
+    "size": 22320,
+    "hash": "956bbfc36d83df11d4e39328fd8fb059d99d551bb84f16a1626d2dbcb76fa619"
+  },
+  {
+    "url": "/images/logo-waspadai-v2.png",
+    "size": 96434,
+    "hash": "8242a9af0053d14d54dcb5817bbf1b08572e7d6a531aee42b71e57ce408a07d4"
+  },
+  {
+    "url": "/images/logo-waspadai.png",
+    "size": 74219,
+    "hash": "d31547a41be01fc541d4db445a24fc6ac9c5efcb75c4b296f1aa9129026c40bb"
+  },
+  {
+    "url": "/images/tech/aistudio.png",
+    "size": 5301,
+    "hash": "f4aaba05c020e9cba9e8b38ba8dff69f1e2aee9efc20dcd205dc1eaea8f7f643"
+  },
+  {
+    "url": "/images/tech/bootstrap.svg",
+    "size": 2075,
+    "hash": "016c324b3743e9be8dc2ca3a89bb5bd169d417f4f29fe5e731b16644abeb12cf"
+  },
+  {
+    "url": "/images/tech/canva.svg",
+    "size": 3558,
+    "hash": "56cd98419761b907cc959d3dae1c5dc74bbb47ec66071ae2ea4aeede0df3d916"
+  },
+  {
+    "url": "/images/tech/drawio.svg",
+    "size": 1313,
+    "hash": "61728f9060e9e971f75555d89cdca1baed5d5ff7dba9ca8ee314a08c67dd57ec"
+  },
+  {
+    "url": "/images/tech/express.svg",
+    "size": 914,
+    "hash": "27ec7e3d21d59102c046a96277877abf78aa9d7ad244277345d9c395486d42d4"
+  },
+  {
+    "url": "/images/tech/figjam.webp",
+    "size": 576,
+    "hash": "73f4e9ea6c44ce2df253bf26249d84ad0d28baaf54b9c0e6a9989178570a80e2"
+  },
+  {
+    "url": "/images/tech/figma.svg",
+    "size": 585,
+    "hash": "d37c2bf1a1d4f10aeffb224e44da672cb8b9510f6e5a2e24b61758262995805e"
+  },
+  {
+    "url": "/images/tech/flask.svg",
+    "size": 9161,
+    "hash": "7a27bb8cb739a080c285066c16c75828bc2eca4d76fa06eff76d556e0274a9d7"
+  },
+  {
+    "url": "/images/tech/framer.webp",
+    "size": 176,
+    "hash": "f516d79bda379e0a270ed21d82cf70a7dece6018b7ede2bd461e86a72c092d7a"
+  },
+  {
+    "url": "/images/tech/googlecolab.svg",
+    "size": 1169,
+    "hash": "272a248ec138abf99c09f9a808941e1ac25a7cfa9c4f75c3efe500aff0d02586"
+  },
+  {
+    "url": "/images/tech/jupyter.svg",
+    "size": 1343,
+    "hash": "9b246fe756a3b600f68a7af1f17702033a1cdb6417da3a9f695337f584b5d545"
+  },
+  {
+    "url": "/images/tech/laravel.svg",
+    "size": 2339,
+    "hash": "b293960cd642537d2b19a1442168a396f25bdd31eb10f4f92447623cfc5730df"
+  },
+  {
+    "url": "/images/tech/matplotlib.svg",
+    "size": 23506,
+    "hash": "c93696650c82f3c87b0c7228b501187feab0c10326249ffa1ea8b4c196e57f1b"
+  },
+  {
+    "url": "/images/tech/nextjs.svg",
+    "size": 749,
+    "hash": "d9435c4ede7133b376c0173a80226bb3856729366707cd96e9a66e39448d0288"
+  },
+  {
+    "url": "/images/tech/nodejs.svg",
+    "size": 1806,
+    "hash": "3218687c5ea24a4d4c0a33dc5c287da38c33a72dcfe9382469d7ce4e0bf661fb"
+  },
+  {
+    "url": "/images/tech/numpy.svg",
+    "size": 758,
+    "hash": "efd53b9bf8637500d43ece39fe7ac43c972066f7166e408c5fd13e7cb73d7a05"
+  },
+  {
+    "url": "/images/tech/pandas.svg",
+    "size": 462,
+    "hash": "0051003a5e5f8739c3304386456843a51be4717dab49c4fea6732ecc6e891b3d"
+  },
+  {
+    "url": "/images/tech/python.svg",
+    "size": 2300,
+    "hash": "71493b4a732f0532b3a03a7a95da3ee11a65766367c8303b901ffbe7bf91a3a2"
+  },
+  {
+    "url": "/images/tech/pytorch.svg",
+    "size": 404,
+    "hash": "7fb9c244f59aa3261ed17d6166ef50d0f07e6e5bc4e5211ca53b6e4837e09e75"
+  },
+  {
+    "url": "/images/tech/react.svg",
+    "size": 2387,
+    "hash": "5825b649c8c04dec13ecf01d0182401bd0ec71789d2fa06224866d882cd1515f"
+  },
+  {
+    "url": "/images/tech/redis.svg",
+    "size": 1728,
+    "hash": "4707378b190878f36f7e6e1c01fa3ee7e7884c76101809d191dddd943a2e6bdb"
+  },
+  {
+    "url": "/images/tech/scikitlearn.svg",
+    "size": 4664,
+    "hash": "d60362a1c43c5571876ebaab923f7783f6f7d3bd64bd78cca765a451dc5e92e2"
+  },
+  {
+    "url": "/images/tech/tailwindcss.svg",
+    "size": 689,
+    "hash": "f8cec54589553807eb603bcaf4e056aa090196211698b056542e3cc62a2f3448"
+  },
+  {
+    "url": "/images/tech/tensorflow.svg",
+    "size": 291,
+    "hash": "44f2bb3db305bc30f50ec0578f7a4a840c82c3544d36e436ab7d8afee3937b71"
+  },
+  {
+    "url": "/images/tech/vscode.svg",
+    "size": 3404,
+    "hash": "503d580c442a7071aae180d9b4766e312e4600bf0e9d842b30f56d0e614eceb8"
+  },
+  {
+    "url": "/images/projects/waspadai-cover.webp",
+    "size": 1008760,
+    "hash": "7290d6d9cd2343c39fcaec2b02562839c6af4227efa2ad9ed62695dc32c2e435"
+  },
+  {
+    "url": "/images/projects/sobatnira/cover-phone-aligned.webp",
+    "size": 1211664,
+    "hash": "5d97f3b0224eccdc2b6681c48aff776b44d7b1af344e9c5a8475c8f03d3c3539"
+  },
+  {
+    "url": "/images/projects/sarastra/cover-phone-aligned.webp",
+    "size": 1323352,
+    "hash": "571c1c2b60c5e2d5dc970797d5eeb6c2f23c6fa5f2c5db008990dcb9a5a34a9b"
+  },
+  {
+    "url": "/images/projects/finable/cover-round-face.webp",
+    "size": 10159588,
+    "hash": "a32c670f0ec4ccc6cccc7b98fb9fa5d55971db1b9ddb42a9a58648a35a756175"
+  },
+  {
+    "url": "/images/projects/sukomulyo/cover.webp",
+    "size": 1222230,
+    "hash": "64b1a8f51fae55cb3557fba07aeb079be783d87c1e55b8cd824ce7f26172fdb4"
+  },
+  {
+    "url": "/images/projects/siroma/cover.webp",
+    "size": 918994,
+    "hash": "b4497c7e8b29aed38cbce557e6da5e0fd1bdeeb9beb883a93448a928ba4ea913"
+  },
+  {
+    "url": "/images/projects/siroma/cover-round.webp",
+    "size": 889952,
+    "hash": "76e05b1243e1c560453a0b9d13199b3c31251328ef9adbbc2da79bcd9fc983ed"
+  },
+  {
+    "url": "/images/projects/panenin/cover-photo-lowered-v2.webp",
+    "size": 164390,
+    "hash": "08a9336f30f9dcd6ec29e383c2b08fad4763aa499e2126447c23379fd0fa2d69"
+  },
+  {
+    "url": "/images/projects/recipematch/cover-photo-lowered-v2.webp",
+    "size": 170458,
+    "hash": "9d8adf15354882a2be6f6cf243565551db17f6343c3bbb8bf59f6a4de8fad892"
+  },
+  {
+    "url": "/images/projects/anabool/cover-photo-overlay.webp",
+    "size": 199570,
+    "hash": "dba957f6b62d8402e9c40755866db1497fa4e2cc1b1c0081f6d17596babc2455"
+  }
+]

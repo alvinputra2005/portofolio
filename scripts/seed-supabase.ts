@@ -12,7 +12,7 @@ const local=process.argv.includes("--local");
 async function main(){
  if(!execute&&!process.argv.includes("--check"))throw new Error("Gunakan --check atau --execute.");
  if(local&&process.env.LOCAL_ADMIN_NO_AUTH!=="true")throw new Error("Aktifkan LOCAL_ADMIN_NO_AUTH=true sebelum memakai --local.");
- const rows=initialPublications();rows.forEach(row=>payloadSchema(row.kind).parse(row.payload));
+ const rows=initialPublications();rows.forEach(row=>row.kind === "achievement" ? row.payload : payloadSchema(row.kind).parse(row.payload));
  const refs=new Set<string>();rows.forEach(row=>mapStrings(row.payload,s=>{if(s.startsWith("/images/")||s.startsWith("/documents/"))refs.add(s);return s;}));
  const files=new Map<string,{bytes:Buffer;id:string;path:string;mime:string;name:string}>();
  const root=resolve("public");

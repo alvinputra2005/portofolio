@@ -1,0 +1,13 @@
+# SiRoma project
+
+The editable desktop mockup uses the supplied Dashboard and Katalog screenshots at their original aspect ratios. The original JPEGs are preserved under `public/images/projects/siroma/`. The portfolio copy describes features visible in the screenshots. The project year, live website address, and individual contribution were left unspecified.
+
+The project card and cover use a circular crop of the SR monogram with transparent corners. In the cover, the monogram uses the standard 68 × 68 logo slot beside the SiRoma title. The full horizontal logo remains available in the project assets. The print shop photograph in the header is illustrative. Both the logo restoration and the photograph used the built-in ImageGen tool.
+
+## Logo restoration prompt
+
+> Use the user's original dark blue SiRoma logo reference as the edit target. The lighter SiRoma draft on transparency is only a discarded attempt and must not supply texture or any decorative effects. Make a clean high-resolution reproduction of the original horizontal lockup on a single perfectly flat opaque royal navy (#173477) rectangular background. Do not remove or make transparent the navy. All foreground marks are uniform solid ice blue (#AEDBF3), with crisp smooth edges and absolutely no speckles, noise, outline, halos, shading, or distressing. Keep the same thin circular outline at left, with the same overlapping serif S and R proportions as the original, the same serif title and fine straight line at right, and the exact words "SiRoma" and "FOTOCOPY & PERCETAKAN". Preserve original capital/lowercase, horizontal layout, relative scaling, and understated typography. Render only the logo on plain navy, full framing, wide horizontal format with modest even clear margins.
+
+## Header photograph prompt
+
+> Use case: photorealistic-natural. Asset: very wide photographic print-shop header texture for a SiRoma portfolio mockup. Documentary photo inside a tidy Indonesian neighborhood photocopy and print shop. On the right a modern multifunction copier with a stack of blank white paper beside it, paper trays and stacked sample books. On the far left and middle, low-detail subdued shelving and soft shadows so a pale blue wordmark can remain legible above the image when tinted deep royal navy by the site. The frame should read as a printing business in a wide shallow panoramic crop. Natural indoor light, realistic objects, clean photography. No words, brand names, readable labels, people, graphics, dark overlay, watermarks or invented logo. Illustrative header photograph, no implication of a specific real shop.

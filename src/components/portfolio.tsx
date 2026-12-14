@@ -14,7 +14,6 @@ import { Hero } from "./hero";
 import { About } from "./about";
 import { Experience } from "./experience";
 import { Projects } from "./projects";
-import { Achievements } from "./achievements";
 import { Credentials } from "./credentials";
 import { SkillExperience } from "./skill-experience";
 import { SmoothScroll } from "./smooth-scroll";
@@ -58,8 +57,6 @@ export function Portfolio() {
         <Experience />
 
         <Projects />
-
-        <Achievements />
 
         <Credentials />
 

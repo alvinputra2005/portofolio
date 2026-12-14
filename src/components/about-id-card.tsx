@@ -125,17 +125,16 @@ export function AboutIdCard({ src, alt, section }: { src: string; alt: string; s
     const center = stageWidth.get() / 2;
     const { x, y, fold } = pose.get();
     const endY = clipRestY + y;
-    // Each curved strand shares the clip position. Its midpoint follows with inertia.
+    // Draw straight from the hook to the clip at rest, with slack during the drop and drag.
     const lagX = reducedMotion ? 0 : constrain(ropeMiddleX.get() - x, 36);
     const lagY = reducedMotion ? 0 : constrain(ropeMiddleY.get() - y, 46);
     return [-1, 1].map(side => {
       const startX = center + side * 30;
       const endX = center + x + side * 5;
       const dx = endX - startX;
-      const dy = endY + 15;
-      const middleX = startX + dx * .48 + side * (8 + fold * 20) + lagX * .6;
-      const middleY = -15 + dy * .48 + fold * 30 + lagY * .44;
-      return `M ${startX} -15 C ${startX + side * (10 + fold * 16)} ${17 + fold * 14}, ${middleX - dx * .14} ${middleY - dy * .16}, ${middleX} ${middleY} S ${endX + side * (12 + fold * 16)} ${endY - dy * .27 + fold * 28}, ${endX} ${endY}`;
+      const bendX = side * fold * 20 + lagX * .6;
+      const bendY = fold * 30 + lagY * .44;
+      return `M ${startX} 0 C ${startX + dx / 3 + bendX} ${endY / 3 + bendY}, ${endX - dx / 3 + bendX} ${endY * 2 / 3 + bendY}, ${endX} ${endY}`;
     }).join(" ");
   });
 

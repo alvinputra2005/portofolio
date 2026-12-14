@@ -23,6 +23,12 @@ export function PortraitMotion({ src, alt, variant = "hero", onHeroImageReady }:
   onHeroImageReady?: () => void;
 }) {
   const isAbout = variant === "about";
+  function markHeroImageReady(image: HTMLImageElement) {
+    if (!onHeroImageReady) return;
+    void image.decode().catch(() => {}).then(() => {
+      if (image.complete && image.naturalWidth > 0) onHeroImageReady();
+    });
+  }
   const reducedMotion = useReducedMotion();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
@@ -95,8 +101,8 @@ export function PortraitMotion({ src, alt, variant = "hero", onHeroImageReady }:
             <div className="reference-profile-photo">
               {/* eslint-disable-next-line @next/next/no-img-element -- Supply pre-sized local and CMS variants directly. */}
               <img
-                ref={image => { if (image?.complete && image.naturalWidth > 0) onHeroImageReady?.(); }}
-                onLoad={onHeroImageReady}
+                ref={image => { if (image?.complete && image.naturalWidth > 0) markHeroImageReady(image); }}
+                onLoad={event => markHeroImageReady(event.currentTarget)}
                 src={src}
                 srcSet={heroSources(src)}
                 sizes={heroSizes}

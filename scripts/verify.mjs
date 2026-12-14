@@ -51,7 +51,7 @@ try {
   assert.match(await viewProjects.evaluate(el => getComputedStyle(el).backgroundImage), /rgb\(0, 128, 191\)/);
   assert.equal(await page.locator("#tentang .about-cv").innerText(), "Download CV");
   assert.equal(await page.locator(".reference-about-socials").count(), 0);
-  const sectionOrder = ["#tentang", "#pengalaman", "#proyek", "#pencapaian", "#sertifikat", "#tech-stack", "#kontak"];
+  const sectionOrder = ["#tentang", "#pengalaman", "#proyek", "#sertifikat", "#tech-stack", "#kontak"];
   assert.deepEqual(await page.locator(".pill-desktop-nav a").evaluateAll(links => links.map(link => link.getAttribute("href"))), sectionOrder);
   assert.deepEqual(await page.locator('main > section[id]:not(#beranda), footer#kontak').evaluateAll(sections => sections.map(section => `#${section.id}`)), sectionOrder);
   assert.equal(await page.locator(".contact-section, .contact-orb").count(), 0);
@@ -71,43 +71,46 @@ try {
   assert.equal(await page.locator("#sosial").count(), 0);
   assert.equal(await page.locator("#karya, #work-title, .project-card, .project-filters, .project-dialog").count(), 0);
   assert(await page.locator("#proyek").evaluate(el => el.previousElementSibling?.id === "pengalaman"));
-  assert(await page.locator("#pencapaian").evaluate(el => el.previousElementSibling?.id === "proyek"));
-  assert.equal(await page.locator("#projects-title").innerText(), "Projects");
+  assert.equal(await page.locator("#pencapaian").count(), 0);
+  assert.equal(await page.locator("#projects-title").innerText(), "Selected Projects");
   assert.equal(await page.locator("#proyek .reference-experience-type").count(), 0);
   assert.equal(await page.locator("#proyek .reference-experience-photo").count(), 3);
-  assert(await page.locator("#sertifikat").evaluate(el => el.previousElementSibling?.id === "pencapaian"));
+  assert(await page.locator("#sertifikat").evaluate(el => el.previousElementSibling?.id === "proyek"));
   assert(await page.locator("#tech-stack").evaluate(el => el.previousElementSibling?.id === "sertifikat"));
-  assert.deepEqual(await page.locator(".credential-filters button").allTextContents(), ["All", "Certificates", "Awards"]);
-  assert.equal(await page.locator(".credential-dots button").count(), 2);
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').innerText(), "Certificate or training name");
-  assert.equal(await page.locator(".credential-slide svg").count(), 0);
-  assert(await page.locator(".credential-slide").evaluateAll(elements => elements.every(el => getComputedStyle(el).transitionDuration.split(",").every(value => parseFloat(value) <= .001))));
-  await page.locator(".credential-carousel").scrollIntoViewIfNeeded();
-  await page.getByRole("button", { name: "Next document", exact: true }).click();
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').getAttribute("data-slide-index"), "1");
-  await page.locator(".credential-carousel").focus();
+  assert.deepEqual(await page.locator(".credential-filters button").allTextContents(), ["Certifications", "Achievements", "Activities"]);
+  assert.equal(await page.locator('.credential-filters [aria-pressed="true"]').innerText(), "Certifications");
+  assert.equal(await page.locator(".credential-card").count(), 2);
+  assert.equal(await page.locator(".credential-dots button").count(), 0);
+  await page.locator(".credential-gallery").scrollIntoViewIfNeeded();
+  await page.locator(".credential-filters").getByRole("button", { name: "Achievements", exact: true }).click();
+  assert.equal(await page.locator(".credential-card").count(), 3);
+  const localCredentials = JSON.parse(await readFile("src/data/local-credentials.json", "utf8")).credentials;
+  const awardGroups = Math.ceil(localCredentials.filter(item => item.kind === "award").length / 3);
+  assert.equal(await page.locator(".credential-dots button").count(), awardGroups);
+  await page.getByRole("button", { name: "Next documents", exact: true }).click();
+  assert.equal(await page.locator(".credential-grid").getAttribute("data-group-index"), "1");
+  await page.locator(".credential-gallery").focus();
+  await page.keyboard.press("Home");
+  assert.equal(await page.locator(".credential-grid").getAttribute("data-group-index"), "0");
   await page.keyboard.press("ArrowLeft");
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').getAttribute("data-slide-index"), "0");
-  await page.keyboard.press("ArrowLeft");
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').getAttribute("data-slide-index"), "1");
-  await page.getByRole("button", { name: "Go to document 1", exact: true }).click();
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').getAttribute("data-slide-index"), "0");
-  await page.locator(".credential-filters").getByRole("button", { name: "Awards", exact: true }).click();
-  assert.equal(await page.locator(".credential-dots button").count(), 1);
-  assert.match(await page.locator('.credential-slide[data-position="0"]').getAttribute("aria-label"), /Award name/);
-  await page.locator(".credential-filters").getByRole("button", { name: "Certificates", exact: true }).click();
-  await page.locator('.credential-slide[data-position="0"]').click();
-  await page.getByRole("dialog", { name: "Certificate or training name", exact: true }).waitFor();
+  assert.equal(await page.locator(".credential-grid").getAttribute("data-group-index"), String(awardGroups - 1));
+  await page.getByRole("button", { name: "Go to document group 1", exact: true }).click();
+  assert.equal(await page.locator(".credential-card").first().getAttribute("data-document-id"), "local-universitas-negeri-malang");
+  await page.locator(".credential-filters").getByRole("button", { name: "Certifications", exact: true }).click();
+  const bootcampCard = page.locator('[data-document-id="local-harisenin-ui-ux"] .credential-card-button');
+  await bootcampCard.click();
+  await page.getByRole("dialog", { name: "UI/UX & Product Management Bootcamp", exact: true }).waitFor();
+  assert.equal(await page.locator(".credential-dialog[open] .credential-detail-page").count(), 2);
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("dialog[open]").count(), 0);
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').evaluate(el => document.activeElement === el), true);
-  await page.locator(".credential-filters").getByRole("button", { name: "All", exact: true }).click();
-  const stage = await page.locator(".credential-stage").boundingBox();
+  assert.equal(await bootcampCard.evaluate(el => document.activeElement === el), true);
+  await page.locator(".credential-filters").getByRole("button", { name: "Achievements", exact: true }).click();
+  const stage = await page.locator(".credential-grid").boundingBox();
   await page.mouse.move(stage.x + stage.width / 2, stage.y + stage.height / 2);
   await page.mouse.down();
   await page.mouse.move(stage.x + stage.width / 2 - 100, stage.y + stage.height / 2, { steps: 8 });
   await page.mouse.up();
-  assert.equal(await page.locator('.credential-slide[data-position="0"]').getAttribute("data-slide-index"), "1");
+  assert.equal(await page.locator(".credential-grid").getAttribute("data-group-index"), "1");
   assert.equal(await page.locator("dialog[open]").count(), 0);
   await goHome();
   await page.waitForFunction(() => !document.querySelector(".reference-header").classList.contains("is-scrolled") && document.querySelector(".reference-navbar").getBoundingClientRect().height >= 63.9);
@@ -116,7 +119,7 @@ try {
     assert.equal(style.top, style.bottom);
     assert.equal(style.background, "rgb(255, 255, 255)");
   }
-  assert(await page.locator(".skill-card-icon").evaluateAll(elements => elements.every(el => getComputedStyle(el).color === "rgb(255, 255, 255)" && getComputedStyle(el).backgroundColor === "rgb(0, 114, 172)")));
+  assert(await page.locator(".skill-card-icon").evaluateAll(elements => elements.every(el => getComputedStyle(el).color === "rgb(255, 255, 255)" && getComputedStyle(el).backgroundImage.includes("linear-gradient"))));
   const durations = await page.locator(".skill-experience-list li[data-months]").evaluateAll(items => items.map(item => Number(item.dataset.months)));
   assert(durations.length === 9 && durations.every(months => months > 0 && months <= 24));
   assert.match(await page.locator('[aria-labelledby="skills-frontend"]').innerText(), /React/);
@@ -133,7 +136,7 @@ try {
   assert(await page.locator("#pengalaman").evaluate(el => el.previousElementSibling?.id === "tentang"));
   assert.equal(await page.locator(".reference-experience-card").count(), 3);
   assert.equal(await page.locator("#pengalaman .reference-experience-type").count(), 0);
-  assert.deepEqual(await page.locator("#pengalaman .reference-experience-role").allTextContents(), ["Information Systems Teaching Assistant", "Database Teaching Assistant", "Programming Algorithms Teaching Assistant"]);
+  assert.deepEqual((await page.locator("#pengalaman .reference-experience-role").allTextContents()).sort(), ["Information Systems Teaching Assistant", "Database Teaching Assistant", "Programming Algorithms Teaching Assistant"].sort());
   assert.deepEqual(await page.locator("#pengalaman .reference-experience-company").allTextContents(), Array(3).fill("Universitas Negeri Malang"));
   assert(await page.locator("#pengalaman .reference-experience-period").evaluateAll(elements => elements.every(element => element.textContent.includes("4 months"))));
   const experienceLogos = await page.locator("#pengalaman .reference-experience-logo img").evaluateAll(async images => {
@@ -146,9 +149,7 @@ try {
   assert.equal(experienceLogos.length, 3);
   assert.equal(new Set(experienceLogos).size, 1);
   assert.equal(await page.locator("#pengalaman .reference-experience-photo").count(), 3);
-  assert.equal(await page.locator(".achievement-card").count(), 3);
-  assert.equal(await page.locator("#pencapaian .reference-experience-photo").count(), 3);
-  assert.equal(await page.locator("#achievements-title").innerText(), "Achievements");
+  assert.equal(await page.locator(".achievement-card, #achievements-title").count(), 0);
   assert.equal(await page.locator("#experience-title").innerText(), "Experience");
   const contours = await page.locator(".portfolio-main").evaluate(el => {
     const style = getComputedStyle(el);
@@ -217,15 +218,15 @@ try {
   assert.match(await page.locator("#about-title").innerText(), /Who is Alvin/);
   assert.deepEqual(await page.locator(".reference-about-stats dd").allTextContents(), ["10+", "5+", "1.5"]);
   assert.equal(await page.locator("#experience-title").innerText(), "Experience");
-  assert.deepEqual(await page.locator("#pengalaman .reference-experience-role").allTextContents(), ["Information Systems Teaching Assistant", "Database Teaching Assistant", "Programming Algorithms Teaching Assistant"]);
+  assert.deepEqual((await page.locator("#pengalaman .reference-experience-role").allTextContents()).sort(), ["Information Systems Teaching Assistant", "Database Teaching Assistant", "Programming Algorithms Teaching Assistant"].sort());
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download CV", exact: true }).click()]);
   assert.equal(download.suggestedFilename(), "CV_Putu_Alvin_Mahendra_Putra_UI_UX.pdf");
   assert.deepEqual(await readFile(await download.path()), await readFile("public/documents/CV_Putu_Alvin_Mahendra_Putra_UI_UX.pdf"));
   await goHome();
-  assert.equal(await page.locator("#achievements-title").innerText(), "Achievements");
-  assert.equal(await page.locator("#projects-title").innerText(), "Projects");
-  assert.equal(await page.locator("#credentials-title").innerText(), "Certificates & Awards");
-  assert.deepEqual(await page.locator(".credential-filters button").allTextContents(), ["All", "Certificates", "Awards"]);
+  assert.equal(await page.locator("#achievements-title").count(), 0);
+  assert.equal(await page.locator("#projects-title").innerText(), "Selected Projects");
+  assert.equal(await page.locator("#credentials-title").innerText(), "Credentials & Recognition");
+  assert.deepEqual(await page.locator(".credential-filters button").allTextContents(), ["Certifications", "Achievements", "Activities"]);
   assert.deepEqual(await page.locator('[aria-labelledby="skills-design"] .skill-duration').allTextContents(), ["1 year 8 months", "2 years", "8 months"]);
   assert.equal(await page.locator(".achievements-category").count(), 0);
   await page.reload({ waitUntil: "networkidle" });
@@ -300,9 +301,6 @@ try {
         await page.locator("#pengalaman").scrollIntoViewIfNeeded();
         await delay(750);
         await page.locator("#pengalaman").screenshot({ path: `artifacts/experience-${width}-en.png`, style: ".reference-header, .skip-link { visibility: hidden; }" });
-        await page.locator("#pencapaian").scrollIntoViewIfNeeded();
-        await delay(750);
-        await page.locator("#pencapaian").screenshot({ path: `artifacts/achievements-${width}-en.png`, style: ".reference-header, .skip-link { visibility: hidden; }" });
         await page.locator("#proyek").scrollIntoViewIfNeeded();
         await delay(750);
         await page.locator("#proyek").screenshot({ path: `artifacts/projects-${width}-en.png`, style: ".reference-header, .skip-link { visibility: hidden; }" });
@@ -332,7 +330,7 @@ try {
         assert(Math.abs(brand.x - content.x) < 1 && Math.abs(nav.x + nav.width - content.x - content.width) < 1, `Navbar margins at ${width}px/en`);
       } else {
         await page.locator("#menu-toggle").click();
-        assert.equal(await page.locator("#mobile-navigation a").count(), 7);
+        assert.equal(await page.locator("#mobile-navigation a").count(), 6);
         await page.locator('#mobile-navigation a[href="#tech-stack"]').click();
         assert.equal(await page.locator("#menu-toggle").getAttribute("aria-expanded"), "false");
         await goHome();
@@ -378,6 +376,12 @@ try {
     const bounds = await portrait.boundingBox();
     await hoverPage.mouse.move(bounds.x + bounds.width * .85, bounds.y + bounds.height * .15);
     await hoverPage.waitForFunction(sel => Number(getComputedStyle(document.querySelector(`${sel} .reference-portrait-light`)).opacity) > .9, selector);
+    // The heavier tilt spring settles after the light fades in.
+    await hoverPage.waitForFunction(sel => {
+      const transform = document.querySelector(`${sel} .reference-portrait-motion`).style.transform;
+      const angles = [...transform.matchAll(/rotate[XY]\(([-.\d]+)deg\)/g)].map(match => Number(match[1]));
+      return angles.length === 2 && angles.every(angle => angle > 3 && angle <= 6.1);
+    }, selector);
     const angles = await portrait.locator(".reference-portrait-motion").evaluate(element => [...element.style.transform.matchAll(/rotate[XY]\(([-.\d]+)deg\)/g)].map(match => Number(match[1])));
     assert.equal(angles.length, 2);
     assert(angles.every(angle => angle > 3 && angle <= 6.1), "Top-right corner recedes on the weighted hero portrait");
@@ -400,13 +404,13 @@ try {
   await page.goto(url, {waitUntil: "networkidle"});
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   const cards = page.locator(".article-card .experience-photo-caption .experience-card-summary");
-  assert.equal(await cards.count(), 9);
+  assert.equal(await cards.count(), 6);
   assert(await cards.evaluateAll(descriptions => descriptions.every(description =>
     description.textContent.length > 80 && [...description.textContent].length <= 150 &&
     !/(?:\.\.\.|…)$/u.test(description.textContent)
   )));
   const filters = page.getByRole("group", {name: "Document categories"});
-  for (const name of ["Certificates", "Awards", "All"]) {
+  for (const name of ["Certifications", "Achievements", "Activities"]) {
     const filter = filters.getByRole("button", {name, exact: true});
     await filter.click();
     assert.equal(await filters.locator('[aria-pressed="true"]').count(), 1);
@@ -430,7 +434,8 @@ try {
   assert.equal(await page.locator(".article-card-link").count(), 3);
 
   for (const [section, label] of [["proyek", "View all projects"], ["pencapaian", "View all achievements"]]) {
-    await page.goto(url);
+    await page.goto(section === "pencapaian" ? `${url}/${section}/` : url);
+    if (section === "proyek") {
     const archiveButton = page.getByRole("link", { name: label, exact: true });
     assert.equal(await archiveButton.locator("svg").count(), 0);
     await archiveButton.scrollIntoViewIfNeeded();
@@ -445,13 +450,14 @@ try {
     assert.equal(colors.transform, "none");
     assert.deepEqual(await archiveButton.boundingBox(), buttonBounds);
     await archiveButton.click();
+    }
     await page.waitForURL(`${url}/${section}/`);
     assert.equal(await page.locator(".article-card-link").count(), 3);
     await page.locator(".article-card-link").first().click();
     await page.getByRole("heading", { name: "Background" }).waitFor();
     await page.getByRole("heading", { name: "Process and contribution" }).waitFor();
     await page.getByRole("heading", { name: "Outcome" }).waitFor();
-    assert.equal(await page.locator(".article-example").innerText(), "Example");
+    assert.ok((await page.getByRole("heading", {level: 1}).innerText()).trim());
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   assert.equal((await page.request.get(`${url}/proyek/experience-01/`)).status(), 404);

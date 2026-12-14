@@ -2,15 +2,16 @@
 
 import { messages } from "@/data/translations";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { X } from "lucide-react";
 
-export function Dialog({ open, onClose, title, children, className = "" }: {
+export function Dialog({ open, onClose, title, children, className = "", style }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   className?: string;
+  style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const copy = messages.en;
@@ -34,6 +35,7 @@ export function Dialog({ open, onClose, title, children, className = "" }: {
       data-lenis-prevent
       ref={ref}
       className={`portfolio-dialog ${className}`}
+      style={style}
       aria-label={title}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => {

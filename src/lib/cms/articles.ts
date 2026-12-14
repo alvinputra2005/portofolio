@@ -1,8 +1,8 @@
-import {localized, projectCategoryLabel, projectDisplayName, type Publication} from "./model";
+import {localized, projectDisplayName, projectDisplayYear, type Publication} from "./model";
 
 export const articleSections = {
   pengalaman: {kind: "experience", label: {id: "Pengalaman", en: "Experience"}},
-  proyek: {kind: "project", label: {id: "Proyek", en: "Projects"}},
+  proyek: {kind: "project", label: {id: "Proyek Terpilih", en: "Selected Projects"}},
   pencapaian: {kind: "achievement", label: {id: "Pencapaian", en: "Achievements"}},
 } as const;
 
@@ -20,22 +20,31 @@ export function articleHref(section: ArticleSection, id?: string) {
 
 export const articleCopy = {
   id: {
-    viewDetails: "Lihat detail", allProjects: "Lihat semua proyek", allAchievements: "Lihat semua pencapaian",
+    viewDetails: "Lihat detail", allExperience: "Lihat semua pengalaman", allProjects: "Lihat semua proyek", allAchievements: "Lihat semua pencapaian",
     breadcrumb: "Jejak navigasi", home: "Beranda", example: "Contoh", summary: "Ringkasan",
     facts: "Informasi", company: "Instansi", role: "Peran", period: "Periode", category: "Kategori",
-    year: "Tahun", gallery: "Dokumentasi", application: "Buka proyek", repository: "Repositori",
+    year: "Tahun", projectType: "Jenis proyek", gallery: "Dokumentasi", application: "Buka proyek", repository: "Repositori",
     backToList: "Kembali ke daftar", empty: "Belum ada entri yang dipublikasikan.",
     detailContext: "Latar belakang", detailContribution: "Proses dan kontribusi", detailOutcome: "Hasil",
   },
   en: {
-    viewDetails: "View details", allProjects: "View all projects", allAchievements: "View all achievements",
+    viewDetails: "View details", allExperience: "View all experience", allProjects: "View all projects", allAchievements: "View all achievements",
     breadcrumb: "Breadcrumb", home: "Home", example: "Example", summary: "Overview",
     facts: "At a glance", company: "Organization", role: "Role", period: "Period", category: "Category",
-    year: "Year", gallery: "Documentation", application: "Open project", repository: "Repository",
+    year: "Year", projectType: "Project type", gallery: "Documentation", application: "Open project", repository: "Repository",
     backToList: "Back to the list", empty: "No entries have been published yet.",
     detailContext: "Background", detailContribution: "Process and contribution", detailOutcome: "Outcome",
   },
 } as const;
+
+const legacyProjectTypes = new Map([
+  ["team project", { id: "Proyek tim", en: "Team Project" }],
+  ["proyek tim", { id: "Proyek tim", en: "Team Project" }],
+  ["personal project", { id: "Proyek pribadi", en: "Personal Project" }],
+  ["proyek pribadi", { id: "Proyek pribadi", en: "Personal Project" }],
+  ["individual project", { id: "Proyek individu", en: "Individual Project" }],
+  ["proyek individu", { id: "Proyek individu", en: "Individual Project" }],
+]);
 
 const fields = ["detailContext", "detailContribution", "detailOutcome"] as const;
 const exampleDetails: Record<"project" | "achievement", Record<Locale, Record<DetailField, string>>> = {
@@ -73,9 +82,17 @@ export function articleFromPublication(row: Publication, section: ArticleSection
   const copy = articleCopy[locale];
   const storedTitle = text(experience ? "role" : "title");
   const title = section === "proyek" ? projectDisplayName(row.id, storedTitle) : storedTitle;
+  const year = section === "proyek" ? projectDisplayYear(row.id, text("year")) : text("year");
+  const role = text("role");
+  // Older project entries can store the project type alongside the role.
+  const roleParts = role.split("·").map(part => part.trim()).filter(Boolean);
+  const legacyType = roleParts.map(part => legacyProjectTypes.get(part.toLowerCase())).find(Boolean);
+  const projectRole = roleParts.filter(part => !legacyProjectTypes.has(part.toLowerCase())).join(", ");
   const facts = experience
     ? [[copy.company, text("company")], [copy.period, text("period")]]
-    : [[copy.category, section === "proyek" && locale === "en" ? projectCategoryLabel(text("category")) : text("category")], [copy.year, text("year")], [copy.role, text("role")]];
+    : section === "proyek"
+      ? [[copy.year, year], [copy.role, projectRole], [copy.projectType, text("projectType") || legacyType?.[locale] || ""]]
+      : [[copy.category, text("category")], [copy.year, year], [copy.role, role]];
   const photos = experience ? [text("photo")] : Array.isArray(data.photos) ? data.photos : [];
   const examples = isExample && !experience ? exampleDetails[section === "proyek" ? "project" : "achievement"][locale] : undefined;
   const hasDetails = fields.some(field => text(field));

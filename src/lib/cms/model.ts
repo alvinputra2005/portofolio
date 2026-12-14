@@ -1,11 +1,12 @@
 import { z } from "zod";
 
-export const kinds = ["profile", "experience", "project", "achievement", "credential", "skill_group", "tech_item", "site_settings"] as const;
+export const kinds = ["profile", "experience", "project", "credential", "skill_group", "tech_item", "site_settings"] as const;
 export type ContentKind = typeof kinds[number];
 export type Data = Record<string, unknown>;
 export type Payload = { id: Data; en: Data };
 export type ContentEntry = { id: string; kind: ContentKind; position: number; draft: Payload; updated_at: string; published_at?: string | null };
-export type Publication = { id: string; kind: ContentKind; position: number; payload: Payload; published_at?: string };
+// Historical publications remain readable; Achievements has no admin schema or write API.
+export type Publication = { id: string; kind: ContentKind | "achievement"; position: number; payload: Payload; published_at?: string };
 export type Field = { key: string; label: string; type?: "text" | "textarea" | "lines" | "number" | "boolean" | "select" | "image" | "pdf" | "gallery" | "socials" | "skills"; required?: boolean; translate?: boolean; options?: string[]; optional?: boolean };
 
 export const defaultCaptionLimit = 140;
@@ -32,9 +33,8 @@ const articleFields: Field[] = [
 export const definitions: Record<ContentKind, { label: string; singleton?: boolean; fields: Field[] }> = {
   profile: { label: "Profile", singleton: true, fields: [text("name", "Display name", true), text("fullName", "Full name", true), text("initials", "Initials"), text("role", "Role or profession", true), { ...text("bio", "Bio", true), type: "textarea" }, { ...text("about", "About (one paragraph per line)", true), type: "lines" }, { key: "heroPortrait", label: "Hero photo", type: "image" }, { key: "aboutPortrait", label: "Profile card photo", type: "image" }, { key: "cardArtwork", label: "Profile card background", type: "image" }, text("university", "Profile card institution"), { key: "universityLogo", label: "Institution logo", type: "image" }, text("email", "Email"), text("location", "Location"), { key: "available", label: "Available for projects", type: "boolean" }, text("projects", "Projects completed (e.g. 10+)"), text("competitions", "Competitions entered"), { key: "experience", label: "Years of experience", type: "number" }, { key: "socialLinks", label: "Social links", type: "socials" }, { key: "cvUrl", label: "CV (PDF)", type: "pdf" }] },
   experience: { label: "Experience", fields: [text("company", "Organization", true), text("role", "Role", true), text("period", "Duration or period", true), {...text("dateRange", "Date range"), optional: true}, description, ...articleFields, logo, { key: "photo", label: "Documentation photo", type: "image" }, ...captionFields, { key: "cropY", label: "Vertical photo crop (0–100)", type: "number" }, placeholder] },
-  project: { label: "Projects", fields: [text("title", "Application name", true), { key: "category", label: "Category", type: "select", options: ["SaaS", "SCM", "ERP", "Web", "Mobile", "Lainnya"], required: true }, text("year", "Year", true), text("role", "Role", true), {...text("dateRange", "Development date range"), optional: true}, description, ...articleFields, logo, text("url", "Application link"), text("repository", "Repository link"), gallery, ...captionFields, placeholder] },
-  achievement: { label: "Achievements", fields: [text("title", "Title", true), text("category", "Category", true), text("year", "Year", true), text("role", "Organizer or role", true), description, ...articleFields, logo, gallery, ...captionFields, placeholder] },
-  credential: { label: "Certificates & Awards", fields: [{ key: "kind", label: "Type", type: "select", options: ["certificate", "award"], required: true }, text("title", "Title", true), text("issuer", "Issuer", true), text("year", "Year", true), description, {...gallery, label: "Certificate or award images (up to 4)"}, { key: "document", label: "PDF document", type: "pdf" }, placeholder] },
+  project: { label: "Projects", fields: [text("title", "Application name", true), { key: "category", label: "Category", type: "select", options: ["SaaS", "SCM", "ERP", "Web", "Mobile", "Lainnya"], required: true }, text("year", "Year"), text("role", "Role", true), {...text("projectType", "Project type"), optional: true}, {...text("dateRange", "Development date range"), optional: true}, description, ...articleFields, logo, text("url", "Application link"), text("repository", "Repository link"), gallery, ...captionFields, placeholder] },
+  credential: { label: "Credentials", fields: [{ key: "kind", label: "Type", type: "select", options: ["certificate", "award", "activity"], required: true }, text("title", "Title", true), text("issuer", "Issuer", true), text("year", "Year", true), description, {...gallery, label: "Document images (up to 4)"}, { key: "document", label: "PDF document", type: "pdf" }, placeholder] },
   skill_group: { label: "Skill Groups", fields: [text("title", "Group name", true), { key: "icon", label: "Group icon", type: "select", options: ["frontend", "backend", "aiml"], required: true }, description, { key: "skills", label: "Tools and durations", type: "skills" }] },
   tech_item: { label: "Technologies & Tools", fields: [text("name", "Technology name", true), { key: "icon", label: "Icon", type: "image" }] },
   site_settings: { label: "Settings", singleton: true, fields: [text("title", "Site title", true), description, text("footerTitle", "Footer title", true), text("footerDescription", "Footer description", true), text("footerNote", "Footer note"), text("skillsNote", "Skill duration note")] },
@@ -84,6 +84,15 @@ const projectNameDefaults: Record<string, { name: string; placeholders: string[]
 export function projectDisplayName(id: string, title: string) {
   const project = projectNameDefaults[id];
   return project?.placeholders?.includes(title.trim()) ? project.name : title;
+}
+
+export function projectDisplayYear(id: string, year = "") {
+  const value = year.trim();
+  if (id === "project-scm" && ["", "Development year", "Tahun pengembangan"].includes(value)) {
+    // WaspadAI was presented at APTIKOMFEST 2026.
+    return "2026";
+  }
+  return value;
 }
 export function entryTitle(entry: Pick<ContentEntry, "draft" | "kind">) { const draft = localized(entry.draft, "en"); return String(draft.title || draft.name || draft.role || definitions[entry.kind].label); }
 export function mediaIds(value: unknown): string[] {

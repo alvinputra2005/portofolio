@@ -30,7 +30,7 @@ export async function createEntry(kind: ContentKind, draft: Payload) {
 }
 
 export async function getEntry(id: string) {
-  return (await database().query<ContentEntry>("select * from public.content_entries where id = $1", [id])).rows[0];
+  return (await database().query<ContentEntry>("select * from public.content_entries where id = $1 and kind <> 'achievement'", [id])).rows[0];
 }
 
 export async function changeEntry(
@@ -39,7 +39,7 @@ export async function changeEntry(
   return cmsWrite(async client => {
     const {rows: [current]} = await client.query<ContentEntry>(
       `select e.*, p.published_at from public.content_entries e
-       left join public.content_publications p using (id) where e.id = $1 for update of e`, [id]);
+       left join public.content_publications p using (id) where e.id = $1 and e.kind <> 'achievement' for update of e`, [id]);
     if (!current) throw new ApiError("Content not found.", 404);
     if (current.updated_at !== expected) throw new ApiError("Content changed. Reload and try again.", 409);
 
@@ -75,7 +75,7 @@ export async function changeEntry(
 export async function deleteEntry(id: string) {
   return cmsWrite(async client => {
     const {rows: [entry]} = await client.query<Pick<ContentEntry, "kind">>(
-      "select kind from public.content_entries where id = $1", [id]);
+      "select kind from public.content_entries where id = $1 and kind <> 'achievement'", [id]);
     if (!entry) throw new ApiError("Content not found.", 404);
     if (definitions[entry.kind].singleton) throw new ApiError("Profile and settings can only be edited.");
     await client.query("delete from public.content_entries where id = $1", [id]);

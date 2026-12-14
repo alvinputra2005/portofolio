@@ -4,7 +4,7 @@ import {readFile} from "node:fs/promises";
 import {PGlite} from "@electric-sql/pglite";
 import {initialPublications} from "../src/lib/cms/initial";
 import {contentFromRows} from "../src/lib/cms/content";
-import {captionLength,defaultCaptionLimit,emptyPayload,localized,maxCaptionLimit,mediaIds,payloadSchema} from "../src/lib/cms/model";
+import {kinds,definitions,captionLength,defaultCaptionLimit,emptyPayload,localized,maxCaptionLimit,mediaIds,payloadSchema} from "../src/lib/cms/model";
 import {makeDesign,designSchema,applySuggestion,changeTemplate,normalizeDesign} from "../src/lib/mockup/model";
 import {localAdminAllowed} from "../src/lib/admin/local-access";
 
@@ -16,12 +16,20 @@ test("direct local admin access is opt-in, loopback-only, and never enabled in p
 });
 
 test("seed preserves existing content, captions and crop, with schema-valid bilingual payloads",()=>{
- const rows=initialPublications();assert.equal(rows.length,32);rows.forEach(r=>assert.doesNotThrow(()=>payloadSchema(r.kind).parse(r.payload)));
+ const rows=initialPublications();assert.equal(rows.length,32);rows.filter(r=>r.kind!=="achievement").forEach(r=>assert.doesNotThrow(()=>payloadSchema(r.kind as typeof kinds[number]).parse(r.payload)));
  const id=contentFromRows(rows,"id"),en=contentFromRows(rows,"en");assert.equal(id.profile.name,"Alvin");assert.equal(id.experiences.length,3);assert.equal(id.experiences[2].cropY,72);assert(id.experiences[0].caption.length>0);assert.notEqual(id.experiences[0].caption,en.experiences[0].caption);
  assert.deepEqual(id.skillGroups.map(group=>group.id),["design","frontend","backend"]);
  assert.deepEqual(id.techItems.slice(0,3).map(tool=>tool.name),["Figma","Canva","Framer"]);
  assert.equal(id.techItems.length,10);
  const reordered=contentFromRows(rows.map(r=>r.id==="experience-03"?{...r,position:-1}:r),"id");assert.equal(reordered.experiences[0].cropY,72);assert.equal(reordered.experiences[0].photos[0],"/images/experience/asprak-alpro.jpeg");
+});
+test("projects preserve curated CMS order while legacy project years remain correct in both locales",()=>{
+ const waspadai = initialPublications().find(row => row.id === "project-scm")!;
+ const finable = {...waspadai, id:"finable", position:waspadai.position-1, payload:{id:{...waspadai.payload.id,title:"Finable",year:"2025"},en:{}}};
+ for (const locale of ["id", "en"] as const) {
+  const projects = contentFromRows([finable, waspadai], locale).softwareProjects;
+  assert.deepEqual(projects.map(({title, year}) => [title, year]), [["Finable", "2025"], ["WaspadAI", "2026"]]);
+ }
 });
 test("empty database stays empty and English falls back by field",()=>{
  const empty=contentFromRows([],"id");assert.equal(empty.profilePresent,false);assert.equal(empty.profile.name,"");assert.equal(empty.experiences.length,0);assert.equal(empty.softwareProjects.length,0);assert.equal(empty.credentials.length,0);
@@ -55,7 +63,7 @@ test("legacy portrait and classic designs migrate to square without losing sourc
 });
 
 test("photo caption limits apply to the public caption while older entries can still be saved",()=>{
- for(const kind of ["experience","project","achievement"] as const){
+ for(const kind of ["experience","project"] as const){
   const initial=initialPublications().find(row=>row.kind===kind)!.payload;
   assert.equal(initial.id.captionLimit,defaultCaptionLimit);
   const payload={id:{...initial.id,caption:"The archived caption can be longer.",captionLimit:3},en:{...initial.en,caption:"A😀B"}};
@@ -93,7 +101,7 @@ test("city photo remains subtle and user overlays and names survive AI revisions
  const design=makeDesign("phone","Judul","Deskripsi","",["/images/one.png"]);assert.equal(design.cityPhoto.opacity,.1);assert.equal(design.cityPhoto.cropY,70);assert.equal(design.nodes[5].asset,"/images/one.png");
  design.overlay={preset:"city",opacity:.12};design.nodes[4].label="Dashboard";const proposal=structuredClone(design);proposal.cityPhoto.opacity=.2;proposal.overlay={preset:"dots",opacity:.3};proposal.nodes[4].label="AI rename";proposal.showcase.footer="AI changed footer";
  const applied=applySuggestion(design,proposal);assert.deepEqual(applied.cityPhoto,design.cityPhoto);assert.deepEqual(applied.overlay,design.overlay);assert.deepEqual(applied.showcase,design.showcase);assert.equal(applied.nodes[4].label,"Dashboard");
- assert.throws(()=>designSchema.parse({...design,cityPhoto:{...design.cityPhoto,opacity:.21}}));assert.throws(()=>designSchema.parse({...design,overlay:{preset:"city",opacity:.31}}));assert.throws(()=>designSchema.parse({...design,showcase:{...design.showcase,prototypeUrl:"javascript:alert(1)"}}));
+ assert.throws(()=>designSchema.parse({...design,cityPhoto:{...design.cityPhoto,opacity:.61}}));assert.throws(()=>designSchema.parse({...design,overlay:{preset:"city",opacity:.31}}));assert.throws(()=>designSchema.parse({...design,showcase:{...design.showcase,prototypeUrl:"javascript:alert(1)"}}));
 });
 test("PostgreSQL policies isolate drafts, protect admin membership, and publish snapshots atomically",async()=>{
  const db=new PGlite();
@@ -123,4 +131,50 @@ test("PostgreSQL policies isolate drafts, protect admin membership, and publish 
   await assert.rejects(()=>db.query("select public.reorder_portfolio_entries($1::text[],'project',true)",[["second","second"]]));
  await db.exec("set role authenticated;select set_config('request.jwt.claim.sub','aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',false)");await db.query("delete from public.content_publications where id='test-project'");await db.exec("reset role;set role anon");assert.equal((await db.query("select * from public.content_publications")).rows.length,0);
  }finally{await db.close();}
+});
+
+
+test("retired achievement management preserves historical publications and award credentials",()=>{
+ assert(!kinds.some(kind=>String(kind)==="achievement"));
+ assert(!Object.hasOwn(definitions,"achievement"));
+ const rows=initialPublications();
+ assert(rows.some(row=>row.kind==="achievement"));
+ assert(contentFromRows(rows,"en").achievements.length>0);
+ assert(kinds.includes("credential"));
+});
+
+
+test("mockup background selection survives layout changes and legacy designs default to city",()=>{
+ const current=makeDesign("phone","SobatNira","Production traceability","",[]);
+ current.cityPhoto.source="sugarcane";
+ assert.equal(designSchema.parse(current).cityPhoto.source,"sugarcane");
+ assert.equal(changeTemplate(current,"combined").cityPhoto.source,"sugarcane");
+ const {source,...legacyPhoto}=current.cityPhoto;void source;
+ assert.equal(designSchema.parse({...current,cityPhoto:legacyPhoto}).cityPhoto.source,"city");
+ assert(!designSchema.safeParse({...current,cityPhoto:{...current.cityPhoto,source:"unsupported"}}).success);
+});
+
+
+test("Balinese temple background stays selected after changing the mockup layout",()=>{
+ const design=makeDesign("phone","SARASTRA","Smart tourism","",[]);
+ design.cityPhoto.source="bali-temple";
+ assert.equal(designSchema.parse(design).cityPhoto.source,"bali-temple");
+ assert.equal(changeTemplate(design,"combined").cityPhoto.source,"bali-temple");
+});
+
+
+test("penjor background accepts stronger photo visibility and survives layout changes",()=>{
+ const design=makeDesign("phone","SARASTRA","Smart tourism","",[]);
+ design.cityPhoto={source:"bali-penjor",enabled:true,opacity:.5,cropY:25};
+ assert.equal(designSchema.parse(design).cityPhoto.source,"bali-penjor");
+ assert.equal(changeTemplate(design,"combined").cityPhoto.opacity,.5);
+ assert(!designSchema.safeParse({...design,cityPhoto:{...design.cityPhoto,opacity:.61}}).success);
+});
+
+
+test("financial education background stays selected across mockup layouts",()=>{
+ const design=makeDesign("phone","Finable","Accessible financial learning","",[]);
+ design.cityPhoto={source:"financial-learning",enabled:true,opacity:.25,cropY:45};
+ assert.equal(designSchema.parse(design).cityPhoto.source,"financial-learning");
+ assert.deepEqual(changeTemplate(design,"combined").cityPhoto,design.cityPhoto);
 });

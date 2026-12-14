@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useState, type PointerEvent } from "react";
 import { ImagePlus } from "lucide-react";
+import { PortfolioPhoto } from "./portfolio-photo";
 
 const cardSummaryLimit = 150;
 const sentenceSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
@@ -57,7 +57,7 @@ export function DocumentationGallery({ photos, label, photoLabel, placeholder, l
         onPointerMove={hasCaption ? event => followPointer(event, index) : undefined}
         onPointerLeave={() => setHoveredPhoto(null)}
         onPointerCancel={() => setHoveredPhoto(null)}>
-        {photo ? <Image src={photo} alt={layout === "cover" ? photoLabel : `${photoLabel} ${index + 1}`} fill style={{objectPosition:`center ${cropY}%`}} sizes={layout !== "grid" ? "(max-width: 650px) 90vw, (max-width: 900px) 45vw, 30vw" : "(max-width: 650px) 42vw, (max-width: 1000px) 23vw, 200px"} /> : <div className="experience-photo-placeholder">
+        {photo ? <PortfolioPhoto src={photo} alt={layout === "cover" ? photoLabel : `${photoLabel} ${index + 1}`} cropY={cropY} sizes={layout !== "grid" ? "(max-width: 650px) 90vw, (max-width: 900px) 45vw, 30vw" : "(max-width: 650px) 42vw, (max-width: 1000px) 23vw, 200px"} /> : <div className="experience-photo-placeholder">
           {layout !== "cover" && <span className="experience-photo-index" aria-hidden="true">0{index + 1}</span>}
           <ImagePlus size={30} strokeWidth={1.2} aria-hidden="true" />
           <span className="experience-photo-label">{placeholder}</span>

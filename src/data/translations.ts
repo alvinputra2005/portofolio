@@ -17,9 +17,9 @@ export const messages = {
     servicesLabel: "PENCAPAIAN & KEAHLIAN", servicesTitle: "Beragam keahlian.", servicesTitleMuted: "Satu arah kreatif.", servicesIntro: "Dari ide pertama sampai sentuhan akhir.", servicesIntroSecond: "Mari buat sesuatu yang berarti.", ideaToExpression: "DARI IDE MENJADI KARYA",
     journeyLabel: "PERJALANAN KREATIF", journeyFirst: "Belajar.", journeySecond: "Berkarya.", journeyThird: "Bertumbuh.", journeyIntro: "Setiap kesempatan menjadi ruang", journeyIntroSecond: "untuk belajar dan berkembang.", experiencePlaceholder: "Ruang untuk perjalanan dan pengalamanmu.",
     experienceTitle: "Pengalaman", experiencePhoto: "Dokumentasi", experiencePhotoComing: "Foto segera hadir", experienceLogo: "Logo", experienceGallery: "Galeri pengalaman", experienceDetailsComing: "Dokumentasi dan detail pengalaman akan ditambahkan.",
-    projectsTitle: "Proyek", projectsGallery: "Galeri proyek", projectsComing: "Dokumentasi dan detail proyek akan ditambahkan.",
-    credentialsTitle: "Sertifikat & Penghargaan", certificate: "Sertifikat", award: "Penghargaan", credentialsGallery: "Galeri sertifikat dan penghargaan", credentialsComing: "Dokumentasi dan detail sertifikat serta penghargaan akan ditambahkan.",
-    credentialFilter: "Kategori dokumen", credentialCarousel: "karusel", credentialPrevious: "Dokumen sebelumnya", credentialNext: "Dokumen berikutnya", credentialView: "Lihat detail dokumen", credentialSelect: "Pilih dokumen", credentialChoose: "Pilih slide dokumen", credentialGoTo: "Ke dokumen", credentialDocumentComing: "Dokumen segera hadir",
+    projectsTitle: "Proyek Terpilih", projectsGallery: "Galeri proyek", projectsComing: "Dokumentasi dan detail proyek akan ditambahkan.",
+    credentialsTitle: "Sertifikasi & Dokumentasi", certificate: "Sertifikasi", award: "Prestasi", activity: "Kegiatan", credentialOriginal: "Buka dokumen asli", credentialPage: "Halaman", credentialOf: "dari", credentialsGallery: "Galeri sertifikasi dan dokumentasi", credentialsComing: "Dokumentasi dan detail akan ditambahkan.",
+    credentialFilter: "Kategori dokumen", credentialCarousel: "karusel", credentialPrevious: "Kelompok dokumen sebelumnya", credentialNext: "Kelompok dokumen berikutnya", credentialView: "Lihat detail dokumen", credentialSelect: "Pilih dokumen", credentialChoose: "Pilih kelompok dokumen", credentialGoTo: "Ke kelompok dokumen", credentialDocumentComing: "Dokumen segera hadir",
     skillsTitle: "Tech Stack", skillsDuration: "Durasi penggunaan", skillsDummy: "Contoh durasi penggunaan; data akan disesuaikan dengan pengalaman sebenarnya.",
     frontendDescription: "Antarmuka web yang responsif dan interaktif.", backendDescription: "Logika aplikasi, layanan server, dan integrasi data.", aimlDescription: "Pengolahan data dan pengembangan model pembelajaran mesin.",
     achievementsTitle: "Pencapaian", achievementsGallery: "Galeri pencapaian", achievementsComing: "Dokumentasi dan detail pencapaian akan ditambahkan.",
@@ -41,9 +41,9 @@ export const messages = {
     servicesLabel: "ACHIEVEMENTS & SKILLS", servicesTitle: "Different skills.", servicesTitleMuted: "One creative direction.", servicesIntro: "From the first idea to the finishing touches.", servicesIntroSecond: "Let's make something meaningful.", ideaToExpression: "IDEA TO EXPRESSION",
     journeyLabel: "THE JOURNEY", journeyFirst: "Learning.", journeySecond: "Making.", journeyThird: "Growing.", journeyIntro: "Every opportunity is a space", journeyIntroSecond: "to learn and grow.", experiencePlaceholder: "A space for your journey and experience.",
     experienceTitle: "Experience", experiencePhoto: "Documentation", experiencePhotoComing: "Photo coming soon", experienceLogo: "Logo", experienceGallery: "Experience gallery", experienceDetailsComing: "Experience details and original photos will be added soon.",
-    projectsTitle: "Projects", projectsGallery: "Project gallery", projectsComing: "Project details and original photos will be added soon.",
-    credentialsTitle: "Certificates & Awards", certificate: "Certificates", award: "Awards", credentialsGallery: "Certificate and award gallery", credentialsComing: "Certificate and award details and original photos will be added soon.",
-    credentialFilter: "Document categories", credentialCarousel: "carousel", credentialPrevious: "Previous document", credentialNext: "Next document", credentialView: "View document details", credentialSelect: "Select document", credentialChoose: "Choose a document slide", credentialGoTo: "Go to document", credentialDocumentComing: "Document coming soon",
+    projectsTitle: "Selected Projects", projectsGallery: "Project gallery", projectsComing: "Project details and original photos will be added soon.",
+    credentialsTitle: "Credentials & Recognition", certificate: "Certifications", award: "Achievements", activity: "Activities", credentialOriginal: "Open original document", credentialPage: "Page", credentialOf: "of", credentialsGallery: "Credentials and recognition gallery", credentialsComing: "Document details and original photos will be added soon.",
+    credentialFilter: "Document categories", credentialCarousel: "carousel", credentialPrevious: "Previous documents", credentialNext: "Next documents", credentialView: "View document details", credentialSelect: "Select document", credentialChoose: "Choose a document group", credentialGoTo: "Go to document group", credentialDocumentComing: "Document coming soon",
     skillsTitle: "Tech Stack", skillsDuration: "Time using each tool", skillsDummy: "Sample durations; these will be updated to reflect actual experience.",
     frontendDescription: "Responsive, interactive web interfaces.", backendDescription: "Application logic, server services, and data integration.", aimlDescription: "Data processing and machine learning model development.",
     achievementsTitle: "Achievements", achievementsGallery: "Achievement gallery", achievementsComing: "Achievement details and original photos will be added soon.",
@@ -54,8 +54,8 @@ export const messages = {
 } as const;
 
 export const navigationLabels = {
-  id: { "#tentang": "Tentang", "#karya": "Proyek", "#pengalaman": "Pengalaman", "#proyek": "Proyek", "#pencapaian": "Pencapaian", "#sertifikat": "Sertifikat", "#tech-stack": "Tech Stack", "#kontak": "Kontak" },
-  en: { "#tentang": "About", "#karya": "Projects", "#pengalaman": "Experience", "#proyek": "Projects", "#pencapaian": "Achievements", "#sertifikat": "Certificates", "#tech-stack": "Tech Stack", "#kontak": "Contact" },
+  id: { "#tentang": "Tentang", "#karya": "Proyek", "#pengalaman": "Pengalaman", "#proyek": "Proyek Terpilih", "#pencapaian": "Pencapaian", "#sertifikat": "Sertifikat", "#tech-stack": "Tech Stack", "#kontak": "Kontak" },
+  en: { "#tentang": "About", "#karya": "Projects", "#pengalaman": "Experience", "#proyek": "Selected Projects", "#pencapaian": "Achievements", "#sertifikat": "Certificates", "#tech-stack": "Tech Stack", "#kontak": "Contact" },
 } as const;
 
 export function categoryLabel(category: ProjectCategory | "Semua", locale: Locale): string {

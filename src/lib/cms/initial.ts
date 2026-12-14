@@ -1,12 +1,12 @@
 import { getLocalizedPortfolio, messages } from "../../data/translations";
 import { skillGroups, siteSettings } from "../../data/portfolio";
-import { emptyPayload, type ContentKind, type Data, type Publication } from "./model";
+import { emptyPayload, type Data, type Publication } from "./model";
 
 export function initialPublications(): Publication[] {
   const id = getLocalizedPortfolio("id"), en = getLocalizedPortfolio("en");
   const rows: Publication[] = [];
-  function add(key: string, kind: ContentKind, data: Data, english: Data = {}) {
-    const base = emptyPayload(kind);
+  function add(key: string, kind: Publication["kind"], data: Data, english: Data = {}) {
+    const base = kind === "achievement" ? {id: {}, en: {}} : emptyPayload(kind);
     rows.push({
       id: key, kind, position: rows.filter(r => r.kind === kind).length,
       payload: { id: { ...base.id, ...data }, en: english },

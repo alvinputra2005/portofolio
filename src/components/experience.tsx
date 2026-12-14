@@ -3,7 +3,9 @@
 import { messages } from "@/data/translations";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Building2 } from "lucide-react";
+import { articleCopy, articleHref } from "@/lib/cms/articles";
 import { useContent } from "./content-provider";
 import { Reveal } from "./reveal";
 import { DocumentationGallery } from "./documentation-gallery";
@@ -36,6 +38,7 @@ export function Experience({archive = false}: {archive?: boolean}) {
         </Reveal>)}
       </div>
       {!archive && experiences.some(experience => experience.isPlaceholder) && <p className="reference-experience-note">{copy.experienceDetailsComing}</p>}
+      {!archive && <div className="article-list-action"><Link className="button button-primary" href={articleHref("pengalaman")}>{articleCopy.en.allExperience}</Link></div>}
     </div>
   </section>;
 }

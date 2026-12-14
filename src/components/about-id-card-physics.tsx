@@ -21,6 +21,7 @@ const initialRotation = [2.85, -.14, .22] as const;
 const initialQuaternion = new Quaternion().setFromEuler(new Euler(...initialRotation));
 const initialCenter = new Vector3(...initialLinks[2]).sub(clipOffset.clone().applyQuaternion(initialQuaternion));
 const restCenter = -(clipRestY / pixelsPerUnit) - clipOffset.y;
+const hangingReach = fixedPosition[1] + clipRestY / pixelsPerUnit;
 const timeStep = 1 / 120;
 const maximumDragReach = 1.28;
 const bandSamples = 25;
@@ -279,17 +280,17 @@ function Rig({ active, visible, dragLimit, controller, cardElement, onReady, onU
     projection.matrix.setPosition(clip.x * pixelsPerUnit, -clip.y * pixelsPerUnit - clipRestY, 0);
     cardElement.current?.style.setProperty("--lanyard-transform", `matrix3d(${projection.matrix.elements.join(",")})`);
 
-    const tension = Math.max(0, Math.min(1, (clip.distanceTo(points[0]) - 1.03) / (maximumDragReach - 1.06)));
+    const tension = Math.max(0, Math.min(1, (clip.distanceTo(points[0]) - (hangingReach - .18)) / .14));
     const taut = tension * tension * (3 - 2 * tension);
     for (const { side, curve, samples, position, previous: back, next } of bands) {
       curve.points[0].copy(points[0]).x += side * .30;
+      curve.points[0].setY(curve.points[0].y - fixedPosition[1]);
       curve.points[3].copy(clip).x += side * .05;
       // A taut strap straightens between its two ends, hiding slack-link corrections.
       curve.points[1].copy(points[1]).x += side * .25;
       curve.points[2].copy(points[2]).x += side * .15;
       for (let i = 1; i < 3; i++) {
         const straightPoint = projection.straightPoint.lerpVectors(curve.points[0], curve.points[3], i / 3);
-        straightPoint.setX(straightPoint.x + side * (i === 1 ? .045 : .025));
         curve.points[i].lerp(straightPoint, taut);
       }
       for (let i = 0; i < bandSamples; i++) curve.getPoint(i / (bandSamples - 1), samples[i]);

@@ -13,6 +13,22 @@
   pointer-events: none;
 }
 
+.surface::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 11px;
+  background: rgb(219 242 255 / 55%);
+  /* Cut out the middle and notch the four outer edges like a stamp. */
+  mask:
+    linear-gradient(#000 0 0) center / calc(100% - 10px) calc(100% - 10px) no-repeat,
+    radial-gradient(circle at 50% 0, transparent 2.5px, #000 3px) top / 11px 100% round no-repeat,
+    radial-gradient(circle at 50% 100%, transparent 2.5px, #000 3px) bottom / 11px 100% round no-repeat,
+    radial-gradient(circle at 0 50%, transparent 2.5px, #000 3px) left / 100% 11px no-repeat round,
+    radial-gradient(circle at 100% 50%, transparent 2.5px, #000 3px) right / 100% 11px no-repeat round;
+  mask-composite: exclude, intersect, intersect, intersect;
+}
+
 .curves {
   position: absolute;
   inset: 0;

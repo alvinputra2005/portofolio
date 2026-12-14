@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type {MockupNode} from "@/lib/mockup/model";
-import {deviceRasterSize} from "@/lib/mockup/quality";
+import {browserDeviceHeight,deviceRasterSize} from "@/lib/mockup/quality";
 
 let renderer:THREE.WebGLRenderer|null|undefined;
 const cache=new Map<string,HTMLCanvasElement>();
@@ -16,9 +16,9 @@ function rounded(width:number,height:number,radius:number){
  const shape=new THREE.Shape(),x=-width/2,y=-height/2;
  shape.moveTo(x+radius,y);shape.lineTo(x+width-radius,y);shape.quadraticCurveTo(x+width,y,x+width,y+radius);shape.lineTo(x+width,y+height-radius);shape.quadraticCurveTo(x+width,y+height,x+width-radius,y+height);shape.lineTo(x+radius,y+height);shape.quadraticCurveTo(x,y+height,x,y+height-radius);shape.lineTo(x,y+radius);shape.quadraticCurveTo(x,y,x+radius,y);return shape;
 }
-function screenTexture(image:HTMLImageElement|null,node:Pick<MockupNode,"frame"|"fit"|"cropY">,output:THREE.WebGLRenderer){
+function screenTexture(image:HTMLImageElement|null,node:Pick<MockupNode,"frame"|"fit"|"cropY"|"screenAspect">,output:THREE.WebGLRenderer){
  const phone=node.frame==="phone",canvas=document.createElement("canvas"),maxSize=output.capabilities.maxTextureSize;
- const width=Math.max(phone?1536:3072,Math.min(image?.naturalWidth||0,phone?2048:4096)),height=width*(phone?2:900/1440),scale=Math.min(1,maxSize/width,maxSize/height);
+ const width=Math.max(phone?1536:3072,Math.min(image?.naturalWidth||0,phone?2048:4096)),height=width*(phone?2:node.screenAspect?1/node.screenAspect+42/1440:900/1440),scale=Math.min(1,maxSize/width,maxSize/height);
  canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
  const context=canvas.getContext("2d")!;context.imageSmoothingEnabled=true;context.imageSmoothingQuality="high";context.fillStyle="#FFFFFF";context.fillRect(0,0,canvas.width,canvas.height);
  const top=phone?0:42*canvas.width/1440,w=canvas.width,h=canvas.height-top;
@@ -30,10 +30,10 @@ function screenTexture(image:HTMLImageElement|null,node:Pick<MockupNode,"frame"|
  else{const unit=w/1440;context.fillStyle="#EDF0F3";context.fillRect(0,0,w,top);["#F08D81","#EAC875","#85C9A0"].forEach((color,index)=>{context.fillStyle=color;context.beginPath();context.arc((24+index*22)*unit,top/2,6*unit,0,Math.PI*2);context.fill();});}
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=output.capabilities.getMaxAnisotropy();return texture;
 }
-export function renderDevice(image:HTMLImageElement|null,node:Pick<MockupNode,"frame"|"fit"|"cropY"|"width">):HTMLCanvasElement|null{
- const size=deviceRasterSize(node),key=`${image?.src||"empty"}|${node.frame}|${node.fit}|${node.cropY}|${size.width}x${size.height}`;const cached=cache.get(key);if(cached)return cached;
+export function renderDevice(image:HTMLImageElement|null,node:Pick<MockupNode,"frame"|"fit"|"cropY"|"width"|"screenAspect">):HTMLCanvasElement|null{
+ const size=deviceRasterSize(node),key=`${image?.src||"empty"}|${node.frame}|${node.fit}|${node.cropY}|${node.screenAspect||"default"}|${size.width}x${size.height}`;const cached=cache.get(key);if(cached)return cached;
  const output=getRenderer();if(!output)return null;
- const phone=node.frame==="phone",w=phone?3.3:7.6,h=phone?6.6:4.9,radius=phone?.36:.16;
+ const phone=node.frame==="phone",w=phone?3.3:7.6,h=phone?6.6:browserDeviceHeight(node.screenAspect),radius=phone?.36:.16;
  const scene=new THREE.Scene(),device=new THREE.Group();device.rotation.set(phone?.025:.035,phone?-.14:-.1,0);scene.add(device);
  const material=new THREE.MeshPhysicalMaterial({color:0x343B48,metalness:.68,roughness:.26,clearcoat:1,clearcoatRoughness:.14});
  const bodyGeometry=new THREE.ExtrudeGeometry(rounded(w,h,radius),{depth:.12,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.045,bevelThickness:.04,curveSegments:16});bodyGeometry.translate(0,0,-.08);

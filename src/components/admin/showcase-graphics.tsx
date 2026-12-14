@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {Group,Rect,Shape,Text,Image as CanvasImage} from "react-konva";
 import type {Context} from "konva/lib/Context";
-import type {MockupDesign} from "@/lib/mockup/model";
+import {headerPhotos, type MockupDesign} from "@/lib/mockup/model";
 import {MockupOverlay} from "./mockup-overlay";
 import {useMockupAsset} from "./mockup-assets";
 
@@ -10,7 +10,7 @@ export function tint(hex:string,white:number){const rgb=[1,3,5].map(index=>parse
 export function whiteArea(context:Context){context.moveTo(0,406.58);context.bezierCurveTo(180,389.18,285,343.94,430,307.98);context.bezierCurveTo(600,263.32,757,261,880,313.2);context.bezierCurveTo(1008,364.24,1035,439.64,1200,490.68);context.lineTo(1200,1200);context.lineTo(0,1200);context.closePath();}
 function coloredArea(context:Context,overlap=0){context.moveTo(0,0);context.lineTo(1200,0);context.lineTo(1200,396.72+overlap);context.bezierCurveTo(1155,393.82+overlap,1120,383.38+overlap,1060,346.84+overlap);context.bezierCurveTo(961,287.68+overlap,850,228.52+overlap,650,238.96+overlap);context.bezierCurveTo(430,245.92+overlap,210,307.4+overlap,0,299.28+overlap);context.closePath();}
 export function ShowcaseBackground({design}:{design:MockupDesign}){
- const city=useMockupAsset("/images/mockup/kota.jpeg"),visible=design.cityPhoto.enabled&&design.cityPhoto.opacity>0;
+ const city=useMockupAsset(headerPhotos[design.cityPhoto.source].asset),visible=design.cityPhoto.enabled&&design.cityPhoto.opacity>0;
  const sourceHeight=city?Math.min(city.naturalHeight,city.naturalWidth*450/1200):1;
  return <Group listening={false} name="showcase-graphics">
   <Rect width={1200} height={1200} fill={design.background}/>
@@ -31,7 +31,6 @@ function QrTile({url,label,x}:{url:string;label:string;x:number}){
 export function ShowcaseCopy({design}:{design:MockupDesign}){
  const footer=design.showcase.footer;
  return <Group listening={false}>
-  <Text text={design.showcase.subtitle} x={136} y={113} width={850} height={44} fontFamily="Poppins" fontSize={22} fontStyle="bold" fill="#FFFFFF"/>
   <QrTile url={design.showcase.prototypeUrl} label="Prototype" x={54}/><QrTile url={design.showcase.caseStudyUrl} label="Case study" x={190}/>
   <Text name="footer-description" text={footer} x={150} y={1070} width={900} height={120} align="center" fontFamily="Poppins" fontSize={footer.length>400?16:footer.length>260?20:24} lineHeight={1.22} fill="#596774"/>
  </Group>;

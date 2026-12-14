@@ -1,18 +1,18 @@
-"use client";
-
 import { messages } from "@/data/translations";
 
 import Image from "next/image";
 import Link from "next/link";
-import {useState, type PointerEvent} from "react";
 import {ArrowLeft, ArrowUpRight} from "lucide-react";
 import {articleCopy, articleFromPublication, articleHref, articleSections, type ArticleSection} from "@/lib/cms/articles";
 import type {Publication} from "@/lib/cms/model";
 import {Achievements} from "./achievements";
+import {ArticleCover} from "./article-cover";
 import {ContentProvider} from "./content-provider";
 import {Experience} from "./experience";
+import {PortfolioPhoto} from "./portfolio-photo";
 import {Projects} from "./projects";
 import {SiteHeader} from "./site-header";
+import {imageUrl} from "@/lib/image-url";
 
 const sectionCards = {pengalaman: Experience, proyek: Projects, pencapaian: Achievements};
 
@@ -71,12 +71,8 @@ export function ArticleDetail({section, row, profile}: {section: ArticleSection;
   const label = articleSections[section].label.en;
   const article = articleFromPublication(row, section, "en");
   const [cover, ...gallery] = article.photos;
-  const [captionHovered, setCaptionHovered] = useState(false);
-
-  function followCoverPointer(event: PointerEvent<HTMLElement>) {
-    setCaptionHovered(event.pointerType !== "touch");
-  }
-
+  const hasFacts = article.facts.length > 0 || article.links.length > 0;
+  const hasIntroCopy = Boolean(article.description || hasFacts);
   return <ArticleFrame section={section} rows={profile ? [profile] : []}>
     <article className="container article-detail" aria-labelledby="article-page-title">
       <nav className="article-breadcrumb" aria-label={copy.breadcrumb}>
@@ -84,40 +80,30 @@ export function ArticleDetail({section, row, profile}: {section: ArticleSection;
         <span aria-hidden="true">/</span>
         <Link href={articleHref(section)}>{label}</Link>
       </nav>
-      <header className="article-headline">
-        <h1 id="article-page-title">{article.title}</h1>
-        {article.isExample && <p className="article-example">{copy.example}</p>}
-      </header>
-      {cover && <figure
-        className={`article-cover article-cover-image${article.caption ? " has-caption" : ""}`}
-        tabIndex={article.caption ? 0 : undefined}
-        data-hovered={article.caption && captionHovered ? "true" : undefined}
-        onPointerEnter={article.caption ? followCoverPointer : undefined}
-        onPointerMove={article.caption ? followCoverPointer : undefined}
-        onPointerLeave={article.caption ? () => setCaptionHovered(false) : undefined}
-        onPointerCancel={article.caption ? () => setCaptionHovered(false) : undefined}
-      >
-        <Image src={cover} alt={article.title} fill sizes="(max-width: 900px) 90vw, 1000px" preload />
-        {article.caption && <figcaption className="experience-photo-caption">{article.caption}</figcaption>}
-      </figure>}
-      <div className="article-columns">
-        <div className="article-story">
-          {article.description && <section><h2>{copy.summary}</h2><ArticleBody text={article.description} /></section>}
-          {article.sections.map(item => <section key={item.id}><h2>{item.title}</h2><ArticleBody text={item.content} /></section>)}
-          {gallery.length > 0 && <section>
-            <h2>{copy.gallery}</h2>
-            <div className="article-gallery">{gallery.map((photo, index) => <div key={photo}>
-              <Image src={photo} alt={`${copy.gallery} ${index + 2}: ${article.title}`} fill sizes="(max-width: 600px) 90vw, 350px" />
-            </div>)}</div>
-          </section>}
-        </div>
-        {(article.facts.length > 0 || article.links.length > 0) && <aside className="article-facts">
-          {article.logo && <Image className="article-logo" src={article.logo} alt="" width={48} height={48} />}
-          <h2>{copy.facts}</h2>
-          <dl>{article.facts.map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{value}</dd></div>)}</dl>
-          {article.links.map(link => <a key={link.label} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={16} aria-hidden="true" /></a>)}
-        </aside>}
-      </div>
+      <h1 className="article-title" id="article-page-title">{article.title}</h1>
+      {(cover || hasIntroCopy) && <div className={`article-intro${cover && hasIntroCopy ? " article-intro--with-cover" : ""}`}>
+        {cover && <ArticleCover src={cover} title={article.title} caption={article.caption} />}
+        {hasIntroCopy && <div className="article-intro-copy">
+          {hasFacts && <aside className="article-facts">
+            <div className="article-facts-heading">
+              {article.logo && <Image className="article-logo" src={imageUrl(article.logo, 128)} alt="" width={40} height={40} />}
+              <h2>{copy.facts}</h2>
+            </div>
+            <dl>{article.facts.map(([field, value]) => <div key={field}><dt>{field}</dt><dd>{value}</dd></div>)}</dl>
+            {article.links.map(link => <a key={link.label} href={link.href} target="_blank" rel="noreferrer">{link.label}<ArrowUpRight size={16} aria-hidden="true" /></a>)}
+          </aside>}
+          {article.description && <section className="article-overview"><h2>{copy.summary}</h2><ArticleBody text={article.description} /></section>}
+        </div>}
+      </div>}
+      {(article.sections.length > 0 || gallery.length > 0) && <div className="article-story">
+        {article.sections.map(item => <section key={item.id}><h2>{item.title}</h2><ArticleBody text={item.content} /></section>)}
+        {gallery.length > 0 && <section>
+          <h2>{copy.gallery}</h2>
+          <div className="article-gallery">{gallery.map((photo, index) => <div key={photo}>
+            <PortfolioPhoto src={photo} alt={`${copy.gallery} ${index + 2}: ${article.title}`} sizes="(max-width: 480px) 90vw, (max-width: 1100px) 45vw, 500px" intrinsic />
+          </div>)}</div>
+        </section>}
+      </div>}
       <Link className="button button-primary article-back article-detail-back" href={articleHref(section)}><ArrowLeft size={16} aria-hidden="true" />{copy.backToList}</Link>
     </article>
   </ArticleFrame>;

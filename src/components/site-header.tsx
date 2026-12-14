@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useScroll } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, useScroll } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { navigation } from "@/data/portfolio";
 import { useContent } from "./content-provider";
@@ -16,6 +16,7 @@ export function SiteHeader({ activeSection, onNavigate, homeLinks = false }: { a
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const { scrollYProgress } = useScroll({ trackContentSize: true });
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
     const updateScroll = () => setScrolled(window.scrollY > 24);
@@ -66,11 +67,13 @@ export function SiteHeader({ activeSection, onNavigate, homeLinks = false }: { a
         </div>
         <motion.span className="navbar-scroll-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />
       </div>
-      <AnimatePresence>
-        {menuOpen && <motion.nav id="mobile-navigation" data-lenis-prevent className="pill-mobile-nav" aria-label={copy.mobileNav} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
-          {navigation.map((link) => <NavigationLink key={link.href} href={href(link.href)} className={activeSection === link.href ? "active" : ""} aria-current={activeSection === link.href ? "location" : undefined} onClick={() => navigate(link.href)}>{linkLabel(link.href, link.label)}</NavigationLink>)}
-        </motion.nav>}
-      </AnimatePresence>
+      <div className="mobile-navigation-reveal" inert={!menuOpen}>
+        <AnimatePresence initial={false}>
+          {menuOpen && <motion.nav id="mobile-navigation" data-lenis-prevent className="pill-mobile-nav" aria-label={copy.mobileNav} initial={{ y: "-100%" }} animate={{ y: 0 }} exit={{ y: "-100%" }} transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}>
+            {navigation.map((link) => <NavigationLink key={link.href} href={href(link.href)} className={activeSection === link.href ? "active" : ""} aria-current={activeSection === link.href ? "location" : undefined} onClick={() => navigate(link.href)}>{linkLabel(link.href, link.label)}</NavigationLink>)}
+          </motion.nav>}
+        </AnimatePresence>
+      </div>
     </header>
   );
 }

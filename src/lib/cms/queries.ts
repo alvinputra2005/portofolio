@@ -6,10 +6,12 @@ import { initialPublications } from "./initial";
 import { resolveMedia } from "./media";
 import type { Publication } from "./model";
 import {PUBLIC_CONTENT_TAG} from "./public-cache";
+import bundledMedia from "@/data/bundled-media.json";
 
 // Some CMS images also ship with the site. Match the published bytes so a
 // replacement selected in the CMS continues to use its own image URL.
 const bundledImages = [
+  ...bundledMedia,
   {url: "/images/alvin-hero-framed.webp", size: 89006, hash: "833f8005f00d6031369b3aa338e7a9347ee187c772cee9c567c0f32d06fe0725"},
   {url: "/images/alvin-about-seated-v2.webp", size: 92158, hash: "14d747e7395587a252b0c3070a3ed234d13d3e467780db2c574cacecff41e08e"},
   {url: "/images/alvin-id-artwork.webp", size: 124494, hash: "9392bcea29ba13e3e671184323d267392452c0d49bcdd2a6f8794290ab6fde28"},

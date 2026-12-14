@@ -1,4 +1,4 @@
-import { localized, projectDisplayName, type Publication, type Data } from "./model";
+import { localized, projectDisplayName, projectDisplayYear, type Publication, type Data } from "./model";
 import type { Profile, Experience, SoftwareProject, Achievement, Credential } from "../../data/portfolio";
 
 export type ManagedProfile = Profile & { fullName: string; cardArtwork: string; university: string; universityLogo: string };
@@ -56,6 +56,7 @@ export function contentFromRows(rows: Publication[], locale: "id"|"en") {
     softwareProjects: (records("project") as unknown as ManagedProject[]).map(project => ({
       ...project,
       title: projectDisplayName(project.id, project.title),
+      year: projectDisplayYear(project.id, project.year),
     })),
     achievements: records("achievement") as unknown as (Achievement & CardSummary & PhotoCaption)[],
     credentials: records("credential") as unknown as ManagedCredential[],

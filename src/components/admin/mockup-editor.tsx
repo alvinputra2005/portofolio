@@ -5,7 +5,7 @@ import type Konva from "konva";
 import {makeDesign,designSchema,normalizeDesign,type MockupDesign} from "@/lib/mockup/model";
 import {mockupExportPixelRatio} from "@/lib/mockup/quality";
 import {imageUploadLimit} from "@/lib/cms/media-limits";
-import {localized,mediaIds,type ContentEntry} from "@/lib/cms/model";
+import {localized,mediaIds,projectDisplayName,type ContentEntry} from "@/lib/cms/model";
 import {api,assetUrl} from "./api";
 import {MockupSettings} from "./mockup-settings";
 import {imageAccent,useMockupAsset} from "./mockup-assets";
@@ -29,26 +29,37 @@ async function coverFile(canvas: HTMLCanvasElement) {
  throw new Error("The cover exceeds 10 MB. Try using smaller mockup images.");
 }
 export function MockupEditor({project,embedded=false,onAttach,onBusyChange,onDirtyChange}:{project:ContentEntry;embedded?:boolean;onAttach?:(ref:string,slot:number)=>Promise<void>;onBusyChange?:(busy:boolean)=>void;onDirtyChange?:(dirty:boolean)=>void}){
- const[design,setDesign]=useState(()=>{const data=localized(project.draft,"en");const value=makeDesign("phone",String(data.title||""),String(data.description||""),String(data.logo||""),[],"#0074B5");value.showcase.subtitle=(data.category?`${String(data.category)} Application`:value.showcase.subtitle).slice(0,100);value.showcase.prototypeUrl=String(data.url||"");return value;});
+ const[design,setDesign]=useState(()=>{const data=localized(project.draft,"en");const value=makeDesign("phone",projectDisplayName(project.id,String(data.title||"")),String(data.description||""),String(data.logo||""),[],"#0074B5");value.showcase.subtitle=(data.category?`${String(data.category)} Application`:value.showcase.subtitle).slice(0,100);value.showcase.prototypeUrl=String(data.url||"");return value;});
  const[loadingSaved,setLoadingSaved]=useState(true);
  const[selected,setSelected]=useState<string|null>(null),[saved,setSaved]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
- const stage=useRef<Konva.Stage|null>(null),current=useRef(design);current.current=design;
- const initialDesign=useRef(design);
+ const stage=useRef<Konva.Stage|null>(null);
+ const [initialDesign,setInitialDesign]=useState(design);
  const logo=design.nodes.find(node=>node.type==="logo")?.asset||"";
  const logoImage=useMockupAsset(logo);
- useEffect(()=>{if(loadingSaved||saved||!logoImage||JSON.stringify(current.current)!==JSON.stringify(initialDesign.current))return;const accent=imageAccent(logoImage),next={...current.current,accent,nodes:current.current.nodes.map(node=>node.type==="decoration"?{...node,color:accent}:node)};initialDesign.current=next;setDesign(next);},[logoImage,loadingSaved,saved]);
+ useEffect(()=>{
+  if(loadingSaved||saved||!logoImage||design!==initialDesign)return;
+  let active=true;
+  void logoImage.decode().then(()=>{
+   if(!active)return;
+   const accent=imageAccent(logoImage);
+   if(accent===design.accent)return;
+   const next={...design,accent,nodes:design.nodes.map(node=>node.type==="decoration"?{...node,color:accent}:node)};
+   setInitialDesign(next);setDesign(next);
+  }).catch(()=>{});
+  return()=>{active=false;};
+ },[logoImage,loadingSaved,saved,design,initialDesign]);
  const ready=useCallback((value:Konva.Stage|null)=>{stage.current=value;},[]);
- useEffect(()=>{if(selected&&!design.nodes.some(node=>node.id===selected))setSelected(null);},[design.nodes,selected]);
- const dirty=JSON.stringify(design)!==JSON.stringify(saved?.design||initialDesign.current);
+ const selectedNode=design.nodes.some(node=>node.id===selected)?selected:null;
+ const dirty=JSON.stringify(design)!==JSON.stringify(saved?.design||initialDesign);
  useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  useEffect(()=>{onDirtyChange?.(dirty);},[dirty,onDirtyChange]);
  useEffect(()=>()=>{onBusyChange?.(false);onDirtyChange?.(false);},[onBusyChange,onDirtyChange]);
- function openSaved(value:Saved){
+ const openSaved=useCallback((value:Saved)=>{
   const parsed=normalizeDesign(value.design);
-  const editable={...parsed,nodes:parsed.nodes.map(node=>node.type==="screenshot"?{...node,locked:false}:node)};
+  const editable={...parsed,nodes:parsed.nodes.map(node=>node.type==="screenshot"?{...node,locked:false}:node.type==="title"?{...node,text:projectDisplayName(project.id,node.text)}:node)};
   setSaved({...value,design:editable});setDesign(editable);setSelected(null);
- }
- useEffect(()=>{let active=true;api<{designs:Saved[]}>(`/mockups?project=${encodeURIComponent(project.id)}`).then(r=>{if(active){if(r.designs[0])openSaved(r.designs[0]);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoadingSaved(false);});return()=>{active=false;};},[project.id]);
+ },[project.id]);
+ useEffect(()=>{let active=true;api<{designs:Saved[]}>(`/mockups?project=${encodeURIComponent(project.id)}`).then(r=>{if(active){if(r.designs[0])openSaved(r.designs[0]);}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoadingSaved(false);});return()=>{active=false;};},[project.id,openSaved]);
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
  async function save(){setError("");const value=designSchema.parse(design);const r=await api<{design:Saved}>("/mockups",{method:"POST",body:JSON.stringify({...(saved?{id:saved.id,expected:saved.updated_at}:{}),projectId:project.id,design:value})});setSaved(r.design);return r.design;}
  async function perform(fn:()=>Promise<unknown>){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
@@ -93,7 +104,7 @@ export function MockupEditor({project,embedded=false,onAttach,onBusyChange,onDir
  async function attach(){const slot=0;await save();const file=await exportCover();const form=new FormData();form.set("file",file);const uploaded=await api<{ref:string}>("/media",{method:"POST",body:form});if(onAttach){await onAttach(uploaded.ref,slot);setNotice("Mockup saved to the draft gallery. Return to project details to publish it.");return;}const{entries}=await api<{entries:ContentEntry[]}>("/entries?kind=project");const fresh=entries.find(e=>e.id===project.id);if(!fresh)throw new Error("Project not found.");const photos=Array.from({length:4},(_,i)=>(fresh.draft.id.photos as (string|null)[])[i]||null);photos[slot]=uploaded.ref;await api(`/entries/${project.id}`,{method:"PATCH",body:JSON.stringify({draft:{...fresh.draft,id:{...fresh.draft.id,photos}},expected:fresh.updated_at})});setNotice("Mockup saved to the draft gallery. Publish the project when it is ready.");}
  return <>{!embedded&&<h1 className="sr-only">Editor mockup</h1>}
  {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}
- <div className="admin-mockup-workspace"><section className="admin-mockup-stage"><Canvas design={design} onChange={d=>{if(!loadingSaved)setDesign(d);}} selected={selected} onSelect={setSelected} onReady={ready}/></section>
+ <div className="admin-mockup-workspace"><section className="admin-mockup-stage"><Canvas design={design} onChange={d=>{if(!loadingSaved)setDesign(d);}} selected={selectedNode} onSelect={setSelected} onReady={ready}/></section>
  <MockupSettings design={design} onChange={setDesign} busy={busy||loadingSaved}/></div>
  <div className="admin-form-actions admin-mockup-actions"><button type="button" className="admin-button publish" disabled={busy||loadingSaved} onClick={()=>void perform(attach)}>{busy?"Processing?":"Attach to project"}</button></div></>;
 }

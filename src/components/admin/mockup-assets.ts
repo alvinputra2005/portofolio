@@ -49,8 +49,9 @@ export function useMockupAsset(asset:string){
  return state?.asset===asset?state.image:null;
 }
 export function useDeviceImage(image:HTMLImageElement|null,node:MockupNode,enabled:boolean){
- const size=deviceRasterSize(node),key=`${image?.src||"empty"}|${node.frame}|${node.fit}|${node.cropY}|${size.width}x${size.height}|${enabled}`;
+ const {frame,fit,cropY,width,screenAspect,asset}=node;
+ const size=deviceRasterSize(node),key=`${image?.src||"empty"}|${frame}|${fit}|${cropY}|${screenAspect||"default"}|${size.width}x${size.height}|${enabled}`;
  const[state,setState]=useState<{key:string;image:HTMLCanvasElement|null;engine:"three"|"fallback"}|null>(null);
- useEffect(()=>{if(!enabled||node.frame==="none"||node.asset&&!image)return;let active=true;import("./device-renderer").then(module=>{const rendered=module.renderDevice(image,node);if(active)setState({key,image:rendered,engine:rendered?"three":"fallback"});}).catch(()=>{if(active)setState({key,image:null,engine:"fallback"});});return()=>{active=false;};},[key,image,enabled,node.frame,node.asset,node.fit,node.cropY,node.width]);
+ useEffect(()=>{if(!enabled||frame==="none"||asset&&!image)return;let active=true;import("./device-renderer").then(module=>{if(!active)return;const rendered=module.renderDevice(image,{frame,fit,cropY,width,screenAspect});setState({key,image:rendered,engine:rendered?"three":"fallback"});}).catch(()=>{if(active)setState({key,image:null,engine:"fallback"});});return()=>{active=false;};},[key,image,enabled,frame,asset,fit,cropY,width,screenAspect]);
  return state?.key===key?state:{key,image:null,engine:enabled&&node.frame!=="none"?"loading" as const:"fallback" as const};
 }

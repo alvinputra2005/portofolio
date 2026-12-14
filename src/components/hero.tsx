@@ -77,6 +77,7 @@ export function Hero({ onContact }: { onContact: () => void }) {
           </div>
         </div>
         {profile.heroPortrait && <div className="reference-hero-portrait">
+          <noscript><style>{`.hero-portrait-entrance[data-photo-ready="false"] { opacity: 1 !important; }`}</style></noscript>
           <div className="hero-portrait-entrance" data-photo-ready={photoReady}>
             <PortraitMotion src={profile.heroPortrait} alt={`${copy.portraitAlt} ${profile.name}`} onHeroImageReady={markPhotoReady} />
           </div>

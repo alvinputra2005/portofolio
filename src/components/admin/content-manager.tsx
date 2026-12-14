@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useId,useRef,useState,type FormEvent} from "react";
+import {useEffect,useLayoutEffect,useId,useRef,useState,type FormEvent} from "react";
 import {Reorder} from "motion/react";
 import dynamic from "next/dynamic";
 import {useRouter} from "next/navigation";
@@ -30,7 +30,8 @@ export function ContentManager({kind,initialEntries,initialMediaUrls={}}:{kind:C
  const captionLimit=typeof values.captionLimit==="number"?values.captionLimit:inheritedCaptionLimit;
  const visibleItems=items.filter(e=>entryTitle(e).toLowerCase().includes(search.toLowerCase())),blocked=busy||Boolean(dragging);
  const dirty=Boolean(draft&&JSON.stringify(draft)!==JSON.stringify(selected?.draft))||mockupDirty;
- const editing=useRef({selected,draft});editing.current={selected,draft};
+ const editing=useRef({selected,draft});
+ useLayoutEffect(()=>{editing.current={selected,draft};},[selected,draft]);
  useEffect(()=>{
   const initial=[...initialOrder.current].sort((a,b)=>a.position-b.position||a.id.localeCompare(b.id));
   const queue=browserOrderAutosave(kind,initial,(ids,publish)=>api<{entries:OrderEntry[]}>("/order",{method:"POST",body:JSON.stringify({kind,ids,publish}),keepalive:true}));orderQueue.current=queue;
@@ -45,7 +46,7 @@ export function ContentManager({kind,initialEntries,initialMediaUrls={}}:{kind:C
    });
   });
  },[kind]);
- useEffect(()=>{if(initialEntries)return;let active=true;setLoading(true);api<{entries:ContentEntry[];mediaUrls:Record<string,string>}>(`/entries?kind=${kind}`).then(r=>{if(active){setEntries(r.entries);setMediaUrls(r.mediaUrls||{});}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[kind,initialEntries]);
+ useEffect(()=>{if(initialEntries)return;let active=true;api<{entries:ContentEntry[];mediaUrls:Record<string,string>}>(`/entries?kind=${kind}`).then(r=>{if(active){setEntries(r.entries);setMediaUrls(r.mediaUrls||{});}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[kind,initialEntries]);
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>e.preventDefault();window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[dirty]);
  function edit(e:ContentEntry|null){if(dirty&&!confirm("Leave the form with unsaved changes?"))return;setEditorTab("data");setMockupVisited(false);setMockupDirty(false);setSelected(e);setDraft(structuredClone(e?.draft||emptyPayload(kind)));setError("");setNotice("");}
  function close(){if(dirty&&!confirm("Close without saving changes?"))return;setMockupVisited(false);setMockupDirty(false);setDraft(null);setSelected(null);}
@@ -100,10 +101,11 @@ export function ContentManager({kind,initialEntries,initialMediaUrls={}}:{kind:C
   await orderQueue.current?.flush();const{selected:entry,draft:payload}=editing.current;
   if(!entry||!payload)throw new Error("Open the project form first.");
   const photos=Array.from({length:4},(_,index)=>(payload.id.photos as (string|null)[])[index]||null);photos[slot]=ref;
-  const next={...payload,id:{...payload.id,photos}};setDraft(next);
+  const next={...payload,id:{...payload.id,photos}};
   const reordered=orderQueue.current?.snapshot.entries.find(row=>row.id===entry.id),expected=reordered&&reordered.updated_at>entry.updated_at?reordered.updated_at:entry.updated_at;
   const{entry:saved}=await api<{entry:ContentEntry}>(`/entries/${entry.id}`,{method:"PATCH",body:JSON.stringify({draft:next,expected})});
-  const updated={...saved,published_at:entry.published_at};setSelected(updated);setEntries(current=>current.map(row=>row.id===saved.id?updated:row));setDraft(current=>current===next?saved.draft:current);
+  const updated={...saved,published_at:entry.published_at};setSelected(updated);setEntries(current=>current.map(row=>row.id===saved.id?updated:row));setDraft(current=>current===payload?saved.draft:current?{...current,id:{...current.id,photos}}:current);
+  setError("");setEditorTab("data");setNotice("Mockup attached to the project cover. Click Publish to update the portfolio.");
  }
  return <AdminMediaProvider urls={mediaUrls}><header className="admin-page-heading"><div className="admin-heading-row"><div><h1>{def.label}</h1><p>{def.singleton?"Update your profile and portfolio information.":"Manage your content and publish changes when they are ready."}</p></div>{(!def.singleton||!items.length)&&<button className="admin-button" disabled={blocked} onClick={()=>edit(null)}><Plus size={17}/>{def.singleton?"Add profile":"Add content"}</button>}</div></header>
  {error&&<p className="admin-error" role="alert">{error}</p>}{notice&&<p className="admin-success" role="status">{notice}</p>}

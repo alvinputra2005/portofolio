@@ -57,6 +57,26 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  assert.equal(await page.getByRole("heading",{name:"Ruang untuk karya berikutnya.",exact:true}).count(),0);assert.equal(await page.locator(".admin-stats,.admin-cards").count(),0);
  await page.screenshot({path:"artifacts/admin-profile-default.png"});
  assert(!(await page.content()).includes("postgresql://postgres@127.0.0.1:4319"));console.log("PASS simulated: anonymous rejected, cross-origin rejected, non-admin rejected, login and admin root open Profile directly");
+ // Retired management must reject direct API access while keeping stored rows intact.
+ const legacyBefore=await db.query<{id:string;draft:unknown}>("select * from public.content_entries where kind='achievement' order by id");
+ const legacyPublishedBefore=await db.query("select * from public.content_publications where kind='achievement' order by id");
+ assert(legacyBefore.rows.length>0);
+ assert.equal(await page.locator('.admin-sidebar a[href*="/konten/achievement"]').count(),0);
+ const listed=await(await context.request.get(origin+"/api/alvin-ganteng/entries")).json();
+ assert(!listed.entries.some((entry:{kind:string})=>entry.kind==="achievement"));
+ assert.equal((await context.request.get(origin+"/api/alvin-ganteng/entries?kind=achievement")).status(),400);
+ const retired=legacyBefore.rows[0];
+ const headers={Origin:origin};
+ assert.equal((await context.request.post(origin+"/api/alvin-ganteng/entries",{headers,data:{kind:"achievement",draft:retired.draft}})).status(),400);
+ const retiredUrl=origin+"/api/alvin-ganteng/entries/"+retired.id;
+ assert.equal((await context.request.patch(retiredUrl,{headers,data:{draft:retired.draft,expected:"legacy"}})).status(),404);
+ for(const action of ["publish","unpublish"])assert.equal((await context.request.post(retiredUrl,{headers,data:{action,expected:"legacy"}})).status(),404);
+ assert.equal((await context.request.delete(retiredUrl,{headers})).status(),404);
+ assert.equal((await context.request.post(origin+"/api/alvin-ganteng/order",{headers,data:{kind:"achievement",ids:[retired.id],publish:true}})).status(),400);
+ assert.deepEqual((await db.query("select * from public.content_entries where kind='achievement' order by id")).rows,legacyBefore.rows);
+ assert.deepEqual((await db.query("select * from public.content_publications where kind='achievement' order by id")).rows,legacyPublishedBefore.rows);
+ console.log("PASS retired Achievements menu, list and all write APIs blocked; stored drafts and publications unchanged");
+ if(process.env.VERIFY_RETIRED_ONLY==="true")return;
  // Hold the navigation response to prove feedback does not wait for database-backed RSC.
  await page.evaluate(()=>{(window as unknown as {sidebar:Element|null;clickStarted:number}).sidebar=document.querySelector(".admin-sidebar");});
  const experienceLink=page.getByRole("navigation",{name:"Studio navigation"}).getByRole("link",{name:"Experience",exact:true});
@@ -182,6 +202,13 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  for(const label of ["Gaya template","Headline penutup","Tagline tulisan tangan","Slot galeri proyek"]){assert.equal(await page.getByLabel(label,{exact:true}).count(),0);}
  assert.equal(await page.locator(".admin-screenshot-card").count(),2);assert.equal(await page.locator('.admin-mockup-properties select[aria-label^="Isi gambar"]').count(),0);
  const properties=page.locator(".admin-mockup-properties");
+ async function attachEmbedded(){
+  await page.getByRole("button",{name:"Attach to project",exact:true}).click();
+  await page.getByRole("button",{name:"Publish",exact:true}).waitFor({state:"visible"});
+  await page.getByRole("status").filter({hasText:"Mockup attached to the project cover"}).waitFor();
+  assert.equal(await page.getByRole("button",{name:"Publish",exact:true}).isVisible(),true);
+  await page.getByRole("button",{name:/Open mockup editor/}).click();
+ }
  async function openSettings(name:string){const toggle=properties.getByRole("button",{name,exact:true});await toggle.waitFor({state:"visible"});await page.waitForFunction(()=>!document.querySelector<HTMLFieldSetElement>(".admin-mockup-controls")?.disabled);if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();assert.equal(await properties.locator(".admin-settings-panel:visible").count(),1);assert.equal(await toggle.getAttribute("aria-expanded"),"true");}
  assert.equal(await properties.getByRole("button",{name:"Project identity",exact:true}).getAttribute("aria-expanded"),"true");assert.equal(await properties.getByRole("button",{name:"Mockup template",exact:true}).getAttribute("aria-expanded"),"false");assert.equal(await properties.getByRole("button",{name:"Overlay",exact:true}).getAttribute("aria-expanded"),"false");
  await page.setViewportSize({width:1440,height:640});
@@ -192,7 +219,7 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  const templateAfter=await templateToggle.evaluate(element=>element.getBoundingClientRect().top-element.closest(".admin-mockup-properties")!.getBoundingClientRect().top);assert.equal(templateAfter,templateBefore);
  assert.equal(await properties.evaluate(element=>getComputedStyle(element).overflowY),"visible");
  await page.screenshot({path:"artifacts/admin-independent-scroll.png"});await page.setViewportSize({width:1440,height:1000});
- await properties.getByLabel("Title",{exact:true}).fill("Cover Persegi");await properties.getByLabel("Subtitle",{exact:true}).fill("Aplikasi Digital");await properties.getByLabel("Description",{exact:true}).fill("Description hanya di bawah kedua mockup.");
+ await properties.getByLabel("Title",{exact:true}).fill("Cover Persegi");assert.equal(await properties.getByLabel("Subtitle",{exact:true}).count(),0);await properties.getByLabel("Description",{exact:true}).fill("Description hanya di bawah kedua mockup.");
  await openSettings("Mockup template");assert.equal(await properties.getByLabel("Title",{exact:true}).isVisible(),false);
  assert.equal(await properties.getByLabel("Tampilkan kartu pop-up",{exact:true}).count(),0);
  const firstScreen=page.locator('[data-screen-id="screen-0"]');assert.equal(await properties.getByLabel(/^Name mockup/).count(),0);assert.equal(await properties.getByLabel(/^Device /).count(),0);
@@ -221,7 +248,7 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  await page.getByRole("button",{name:"Back to project details",exact:true}).click();assert.equal(await englishFields.getByLabel("Description").inputValue(),"Unpublished project notes.");
  await page.getByRole("button",{name:/Open mockup editor/}).click();assert.equal(await properties.getByLabel("Description",{exact:true}).inputValue(),"Description hanya di bawah kedua mockup.");
  assert(await page.locator(".admin-mockup-actions").evaluate(element=>Boolean(document.querySelector(".admin-mockup-workspace")!.compareDocumentPosition(element)&Node.DOCUMENT_POSITION_FOLLOWING)));
- await page.getByRole("button",{name:"Attach to project",exact:true}).click();await page.getByRole("status").filter({hasText:"draft gallery"}).waitFor();assert.equal((await designs()).length,1);
+ await attachEmbedded();assert.equal((await designs()).length,1);
   async function coverBytes(projectId: string) {
   const project = (await entries()).find(entry => entry.id === projectId)!;
   const ref = (project.draft.id.photos as string[])[0];
@@ -244,14 +271,14 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  const pixels=await sharp(exported).removeAlpha().raw().toBuffer();let blue=0;for(let i=0;i<pixels.length;i+=3)if(pixels[i]===18&&pixels[i+1]===103&&pixels[i+2]===200)blue++;assert(blue>1000);
  const qr=await region(exported,60,176,72,72).removeAlpha().raw().toBuffer();let black=0;for(let i=0;i<qr.length;i+=3)if(qr[i]<30&&qr[i+1]<30&&qr[i+2]<30)black++;assert(black>150);
  // The local city photo changes the coloured header, but not the white body or ribbon.
- await openSettings("Overlay");await page.getByLabel("City photo opacity",{exact:true}).focus();await page.keyboard.press("Home");await page.getByRole("button",{name:"Attach to project",exact:true}).click();await page.getByRole("status").filter({hasText:"draft gallery"}).waitFor();const noPhoto=await coverBytes(created.id);
+ await openSettings("Overlay");await page.getByLabel("City photo opacity",{exact:true}).focus();await page.keyboard.press("Home");await attachEmbedded();const noPhoto=await coverBytes(created.id);
  const photoA=await region(exported,1020,65,100,100).removeAlpha().raw().toBuffer(),photoB=await region(noPhoto,1020,65,100,100).removeAlpha().raw().toBuffer();let delta=0;for(let i=0;i<photoA.length;i++)delta+=Math.abs(photoA[i]-photoB[i]);assert(delta>1000,"City photo is visible in the coloured header");
  for(const[left,top]of [[80,900],[620,260]])assert.deepEqual(await region(exported,left,top).raw().toBuffer(),await region(noPhoto,left,top).raw().toBuffer(),"City photo stays outside white body and wave ribbon");
  await page.getByLabel("City photo opacity",{exact:true}).focus();for(let i=0;i<10;i++)await page.keyboard.press("ArrowRight");
- await page.getByLabel("Overlay pattern",{exact:true}).selectOption("grid");await page.getByLabel("Overlay opacity",{exact:true}).focus();await page.keyboard.press("End");await page.getByRole("button",{name:"Attach to project",exact:true}).click();await page.getByRole("status").filter({hasText:"draft gallery"}).waitFor();const grid=await coverBytes(created.id);
+ await page.getByLabel("Overlay pattern",{exact:true}).selectOption("grid");await page.getByLabel("Overlay opacity",{exact:true}).focus();await page.keyboard.press("End");await attachEmbedded();const grid=await coverBytes(created.id);
  for(const[left,top]of [[1150,80],[620,260]])assert.deepEqual(await region(exported,left,top).raw().toBuffer(),await region(grid,left,top).raw().toBuffer(),"White pattern does not alter coloured graphics");
  const whiteA=await region(exported,80,900).raw().toBuffer(),whiteB=await region(grid,80,900).raw().toBuffer();assert(whiteB[0]<whiteA[0]-10);
- await page.getByLabel("Overlay pattern",{exact:true}).selectOption("dots");await page.getByLabel("Overlay opacity",{exact:true}).focus();for(let i=0;i<5;i++)await page.keyboard.press("ArrowLeft");await page.getByRole("button",{name:"Attach to project",exact:true}).click();await page.getByRole("status").filter({hasText:"draft gallery"}).waitFor();await writeFile("artifacts/mockup-square-export.png",await coverBytes(created.id));await page.screenshot({path:"artifacts/admin-square-mockup.png"});
+ await page.getByLabel("Overlay pattern",{exact:true}).selectOption("dots");await page.getByLabel("Overlay opacity",{exact:true}).focus();for(let i=0;i<5;i++)await page.keyboard.press("ArrowLeft");await attachEmbedded();await writeFile("artifacts/mockup-square-export.png",await coverBytes(created.id));await page.screenshot({path:"artifacts/admin-square-mockup.png"});
  await page.getByRole("button",{name:"Back to project details",exact:true}).click();await page.getByRole("button",{name:"Publish",exact:true}).click();await page.getByRole("status").filter({hasText:"published"}).waitFor();assert.equal((await publications()).find(entry=>entry.id===created.id)!.payload.en.description,"Unpublished project notes.");
  await page.goto(`${origin}/alvin-ganteng/mockup/${created.id}`);await openSettings("Mockup template");await firstScreen.getByRole("img",{name:"Mockup 1",exact:true}).waitFor();await secondScreen.locator("summary").click();await secondScreen.getByRole("img",{name:"Mockup 2",exact:true}).waitFor();await openSettings("Project identity");assert.equal(await properties.getByLabel("Description",{exact:true}).inputValue(),"Description hanya di bawah kedua mockup.");await openSettings("Overlay");assert.equal(await page.getByLabel("City photo opacity",{exact:true}).inputValue(),"10");assert.equal(await page.locator(".admin-screenshot-card").count(),2);
  const deleteInUse=await context.request.delete(`${origin}/api/alvin-ganteng/media/${importedPhoto.id}`,{headers:{Origin:origin}});assert.equal(deleteInUse.status(),409);
@@ -283,7 +310,7 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  await page.getByLabel("Preview zoom",{exact:true}).selectOption("2");
  await page.waitForFunction(()=>{const canvas=document.querySelector<HTMLCanvasElement>(".konvajs-content canvas");return canvas&&canvas.style.width==="2400px"&&canvas.width>=7200;});
  await page.locator(".admin-canvas-wrap").evaluate(element=>{element.scrollLeft=340;element.scrollTop=600;});
- await page.locator(".admin-canvas-wrap").screenshot({path:"artifacts/admin-empty-phones-200-percent.png"});
+ await page.screenshot({path:"artifacts/admin-empty-phones-200-percent.png"});
  await page.setViewportSize({width:1536,height:650});
  await page.getByLabel("Preview zoom",{exact:true}).selectOption("fit");
  const fitted = page.locator('.admin-canvas-wrap[data-preview-zoom="fit"]');
@@ -320,7 +347,7 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  await emptySecond.getByLabel("Upload Mockup 2",{exact:true}).setInputFiles({name:"foto-mobile-2.png",mimeType:"image/png",buffer:photo});
  await emptySecond.getByRole("img",{name:"Mockup 2",exact:true}).waitFor();
  await page.setViewportSize({width:1440,height:1000});
- await page.getByRole("button",{name:"Attach to project",exact:true}).click();await page.getByRole("status").filter({hasText:"draft gallery"}).waitFor();assert((await designs()).some(item=>item.project_id===tabDraft.id));assert(!(await publications()).some(entry=>entry.id===tabDraft.id));
+ await attachEmbedded();assert((await designs()).some(item=>item.project_id===tabDraft.id));assert(!(await publications()).some(entry=>entry.id===tabDraft.id));
  await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Back to project details",exact:true}).scrollIntoViewIfNeeded();await page.screenshot({path:"artifacts/admin-mockup-mobile.png"});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  await page.getByRole("button",{name:"Back to project details",exact:true}).focus();await page.keyboard.press("Enter");assert.equal(await page.getByRole("button",{name:/Open mockup editor/}).isVisible(),true);assert.equal(await englishFields.getByLabel("Application name").inputValue(),"New Mockup Draft");
  page.once("dialog",d=>d.accept());await page.getByRole("button",{name:"Delete",exact:true}).click();await page.getByRole("status").filter({hasText:"Content deleted"}).waitFor();await page.setViewportSize({width:1440,height:1000});
@@ -384,7 +411,7 @@ await mkdir("artifacts",{recursive:true});browser=await chromium.launch({executa
  await page.reload();await rows.first().waitFor();assert.equal(await rows.count(),previousCount-1);console.log("PASS simulated: successful optimistic reorder and delete persist after reload");
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:"artifacts/admin-mobile.png"});
  await page.setViewportSize({width:1440,height:1000});
- for(const kind of ["project","achievement","credential"]){await page.goto(`${origin}/alvin-ganteng/konten/${kind}`);await rows.first().waitFor();assert.equal(await page.getByRole("button",{name:/^Reorder /}).count(),await rows.count());}
+ for(const kind of ["project","credential"]){await page.goto(`${origin}/alvin-ganteng/konten/${kind}`);await rows.first().waitFor();assert.equal(await page.getByRole("button",{name:/^Reorder /}).count(),await rows.count());}
  await page.goto(`${origin}/alvin-ganteng/konten/project`);await rows.first().waitFor();const hiddenFirst=(await entries()).filter(e=>e.kind==="project").sort((a,b)=>a.position-b.position)[0].id;
  await page.getByRole("textbox",{name:"Search content",exact:true}).fill("system");assert.equal(await rows.count(),2);await dragRow(0,1);await page.getByRole("status").filter({hasText:"Draft order saved"}).waitFor();
  assert.equal((await entries()).filter(e=>e.kind==="project").sort((a,b)=>a.position-b.position)[0].id,hiddenFirst);await page.reload();await rows.first().waitFor();await page.screenshot({path:"artifacts/admin-drag-projects.png"});

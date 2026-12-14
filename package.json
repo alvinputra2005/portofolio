@@ -19,6 +19,8 @@
     "test:admin": "tsx scripts/verify-admin.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "audit:unused": "node scripts/audit-unused.mjs",
+    "test": "tsx --test tests/*.test.ts",
     "check": "npm run typecheck && npm run lint"
   },
   "dependencies": {

@@ -6,9 +6,22 @@ export const overlayPresets=[{id:"none",label:"No pattern",opacity:0},{id:"city"
 const overlaySchema=z.object({preset:z.enum(["none","city","grid","diagonal","dots"]),opacity:z.number().finite().min(0).max(.3)}).strict();
 export const showcaseDefaults={subtitle:"Digital Product Experience",footer:"",popups:false,prototypeUrl:"",caseStudyUrl:""};
 const showcaseSchema=z.object({subtitle:z.string().max(100),footer:z.string().max(600),popups:z.boolean(),prototypeUrl:link,caseStudyUrl:link}).strict();
-const cityPhotoSchema=z.object({enabled:z.boolean(),opacity:z.number().finite().min(0).max(.2),cropY:z.number().finite().min(0).max(100)}).strict();
-export const nodeSchema=z.object({id:z.string().regex(/^[a-z0-9-]{1,60}$/),label:z.string().trim().max(80).optional(),type:z.enum(["title","description","logo","screenshot","decoration"]),x:z.number().finite().min(-1600).max(3200),y:z.number().finite().min(-1000).max(2000),width:z.number().finite().min(10).max(3200),height:z.number().finite().min(10).max(2000),rotation:z.number().finite().min(-180).max(180),locked:z.boolean(),text:z.string().max(3000),fontSize:z.number().min(10).max(180),color,asset:assetSchema,frame:z.enum(["none","browser","phone"]),fit:z.enum(["contain","cover"]),cropY:z.number().min(0).max(100)}).strict();
-const common={version:z.literal(1),layout:z.enum(["browser","phone","combined"]),background:color,accent:color,overlay:overlaySchema.default({preset:"none",opacity:0}),cityPhoto:cityPhotoSchema.default({enabled:true,opacity:.1,cropY:70}),archivedAssets:z.array(assetSchema).max(12).default([]),nodes:z.array(nodeSchema).min(2).max(12)};
+export const headerPhotos = {
+ city: {label:"City", asset:"/images/mockup/kota.jpeg"},
+ village: {label:"Village", asset:"/images/mockup/village-sukomulyo.webp"},
+ sugarcane: {label:"Sugarcane field", asset:"/images/mockup/sugarcane.jpg"},
+ "bali-temple": {label:"Balinese temple", asset:"/images/mockup/bali-temple.jpeg"},
+ "bali-penjor": {label:"Bali street with penjor", asset:"/images/mockup/bali-penjor.png"},
+ "financial-learning": {label:"Financial education desk", asset:"/images/mockup/financial-learning.png"},
+ "siroma-print-shop": {label:"Print shop", asset:"/images/mockup/siroma-print-shop.webp"},
+ "vegetable-vendors": {label:"Vegetable vendors", asset:"/images/mockup/vegetable-vendors.webp"},
+ "cooking-pot": {label:"Cooking pot", asset:"/images/mockup/cooking-pot.webp"},
+ cats: {label:"Cats", asset:"/images/mockup/cats.webp"},
+} as const;
+const headerPhotoSource=z.enum(Object.keys(headerPhotos) as (keyof typeof headerPhotos)[]);
+const cityPhotoSchema=z.object({source:headerPhotoSource.default("city"),enabled:z.boolean(),opacity:z.number().finite().min(0).max(.6),cropY:z.number().finite().min(0).max(100)}).strict();
+export const nodeSchema=z.object({id:z.string().regex(/^[a-z0-9-]{1,60}$/),label:z.string().trim().max(80).optional(),type:z.enum(["title","description","logo","screenshot","decoration"]),x:z.number().finite().min(-1600).max(3200),y:z.number().finite().min(-1000).max(2000),width:z.number().finite().min(10).max(3200),height:z.number().finite().min(10).max(2000),rotation:z.number().finite().min(-180).max(180),locked:z.boolean(),text:z.string().max(3000),fontSize:z.number().min(10).max(180),color,asset:assetSchema,frame:z.enum(["none","browser","phone"]),screenAspect:z.number().finite().min(.5).max(4).optional(),fit:z.enum(["contain","cover"]),cropY:z.number().min(0).max(100)}).strict();
+const common={version:z.literal(1),layout:z.enum(["browser","phone","combined"]),background:color,accent:color,overlay:overlaySchema.default({preset:"none",opacity:0}),cityPhoto:cityPhotoSchema.default({source:"city",enabled:true,opacity:.1,cropY:70}),archivedAssets:z.array(assetSchema).max(12).default([]),nodes:z.array(nodeSchema).min(2).max(12)};
 export const designSchema=z.object({...common,width:z.literal(1200),height:z.literal(1200),presentation:z.literal("showcase"),showcase:showcaseSchema.default(showcaseDefaults)}).strict().superRefine((design,ctx)=>{
  if(new Set(design.nodes.map(node=>node.id)).size!==design.nodes.length)ctx.addIssue({code:"custom",message:"Element IDs must be unique."});
  if(design.nodes.filter(node=>node.type==="screenshot").length!==2)ctx.addIssue({code:"custom",message:"Use exactly two mockup slots."});
@@ -23,9 +36,9 @@ export function showcaseSlot(layout:MockupDesign["layout"],index:number){
 }
 export function makeDesign(layout:MockupDesign["layout"],title:string,description:string,logo:string,screens:string[],accent="#0074B5"):MockupDesign{
  const node=(id:string,type:MockupNode["type"],x:number,y:number,width:number,height:number,extra:Partial<MockupNode>={}):MockupNode=>({id,type,x,y,width,height,rotation:0,locked:false,text:"",fontSize:36,color:"#133347",asset:"",frame:"none",fit:"contain",cropY:50,...extra});
- const nodes=[node("accent","decoration",0,239,1200,255,{color:accent,locked:true}),node("logo","logo",54,64,68,68,{asset:logo}),node("title","title",136,58,850,70,{text:title||"Project name",fontSize:title.length>28?38:48,color:"#FFFFFF"}),node("description","description",150,1060,900,120,{text:description.slice(0,600),fontSize:24,color:"#596774"})];
+ const nodes=[node("accent","decoration",0,239,1200,255,{color:accent,locked:true}),node("logo","logo",54,64,68,68,{asset:logo}),node("title","title",136,64,850,68,{text:title||"Project name",fontSize:title.length>28?41:52,color:"#FFFFFF"}),node("description","description",150,1060,900,120,{text:description.slice(0,600),fontSize:24,color:"#596774"})];
  for(let index=0;index<2;index++)nodes.push(node(`screen-${index}`,"screenshot",0,0,270,495,{asset:screens[index]||screens[0]||"",label:`Mockup ${index+1}`,...showcaseSlot(layout,index)}));
- return {version:1,width:1200,height:1200,presentation:"showcase",showcase:{...showcaseDefaults,footer:description.slice(0,600)},layout,background:"#FFFFFF",accent,overlay:{preset:"dots",opacity:.09},cityPhoto:{enabled:true,opacity:.1,cropY:70},archivedAssets:screens.slice(2),nodes};
+ return {version:1,width:1200,height:1200,presentation:"showcase",showcase:{...showcaseDefaults,footer:description.slice(0,600)},layout,background:"#FFFFFF",accent,overlay:{preset:"dots",opacity:.09},cityPhoto:{source:"city",enabled:true,opacity:.1,cropY:70},archivedAssets:screens.slice(2),nodes};
 }
 // Read former portrait/classic JSON without exposing those templates in the editor.
 // Additional source files stay referenced, even though the new layout has two slots.
@@ -34,6 +47,9 @@ export function normalizeDesign(input:unknown):MockupDesign{
  const current=designSchema.safeParse(input);if(current.success){
   let index=0;
   return {...current.data,showcase:{...current.data.showcase,popups:false},nodes:current.data.nodes.map(node=>{
+   if(node.type==="title"&&node.x===136&&node.y===58&&node.width===850&&node.height===70&&(node.fontSize===48||node.fontSize===38)) {
+    return {...node,y:64,height:68,fontSize:node.fontSize===48?52:41};
+   }
    if(node.type!=="screenshot")return node;
    const slot=index++;
    const former=current.data.layout==="combined"
